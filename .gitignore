@@ -1,0 +1,10 @@
+node_modules/
+.next/
+out/
+next-env.d.ts
+*.tsbuildinfo
+__pycache__/
+.DS_Store
+.env*
+tools/out/
+tools/fonts/
