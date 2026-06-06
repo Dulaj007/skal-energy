@@ -1,0 +1,177 @@
+"use client";
+
+import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
+import { FLAVOUR_IDS, FLAVOURS } from "@/content";
+import { sound } from "@/lib/sound";
+import type { Stage } from "@/stage/stage";
+import { Logo } from "./Logo";
+import { StageContext } from "./StageContext";
+
+type State = "loading" | "on" | "off";
+
+function canDraw() {
+  try {
+    return Boolean(document.createElement("canvas").getContext("webgl2"));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Starts the 3D picture behind the page and keeps both in step. Without WebGL, or when a
+ * file does not arrive, the page stays what the server sent: coloured chapters with all
+ * the text and pictures of the cans.
+ */
+export function Experience({ children }: { children: ReactNode }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [stage, setStage] = useState<Stage | null>(null);
+  const [state, setState] = useState<State>("loading");
+  const [loaded, setLoaded] = useState(0);
+  const [chapter, setChapter] = useState(0);
+
+  useEffect(() => {
+    let alive = true;
+    let made: Stage | null = null;
+    let detach = () => {};
+    const root = document.documentElement;
+
+    const begin = async () => {
+      if (!canDraw()) return setState("off");
+      const { Stage } = await import("@/stage/stage");
+      const { SHOTS, FIRST_FLAVOUR, INSIDE, OPEN } = await import("@/stage/shots");
+      if (!alive || !canvas.current) return;
+      const sections = [...document.querySelectorAll<HTMLElement>("[data-chapter]")];
+      const shown = sections.map(() => -1);
+      let opened = false;
+
+      const stage = (made = new Stage({
+        canvas: canvas.current,
+        calm: matchMedia("(prefers-reduced-motion: reduce)").matches,
+        onProgress: (done) => alive && setLoaded(done),
+        onChapter: (index) => {
+          if (!alive) return;
+          setChapter(index);
+          const { ink, wall } = SHOTS[index].world;
+          root.style.setProperty("--ink", ink);
+          root.style.setProperty("--wall-now", wall);
+          document.querySelector('meta[name="theme-color"]')?.setAttribute("content", wall);
+        },
+        onFrame: ({ cursor, within }) => {
+          sections.forEach((section, i) => {
+            const seen = Math.max(0, Math.round((1 - Math.abs(cursor - i) * 1.9) * 100) / 100);
+            if (seen === shown[i]) return;
+            shown[i] = seen;
+            section.style.setProperty("--seen", String(seen));
+            section.toggleAttribute("data-away", seen < 0.05);
+          });
+          const last = sections[OPEN];
+          last?.style.setProperty("--t", (within[OPEN] ?? 0).toFixed(3));
+          const all = (cursor + (within[OPEN] ?? 0)) / (SHOTS.length - 0.2);
+          root.style.setProperty("--ring", Math.min(1, all).toFixed(3));
+          const part = cursor % 1;
+          sound.fizz(cursor > FIRST_FLAVOUR && cursor < INSIDE && part > 0.1 && part < 0.85 ? Math.sin(part * Math.PI) : 0);
+          const open = cursor > OPEN - 0.4 && (within[OPEN] ?? 0) > 0.13;
+          if (open && !opened) sound.crack();
+          opened = open;
+        },
+      }));
+
+      let width = 0;
+      let height = 0;
+      const measure = () => {
+        // Phones change the height of the window when their address bar hides. That is no reason to jump.
+        const same = innerWidth === width && Math.abs(innerHeight - height) < 140 && matchMedia("(pointer: coarse)").matches;
+        if (!same) {
+          width = innerWidth;
+          height = innerHeight;
+          stage.resize();
+        }
+        stage.measure(sections.map((section) => ({ top: section.getBoundingClientRect().top + scrollY, height: section.offsetHeight })));
+        placeShelf();
+      };
+      const placeShelf = () => {
+        const places = stage.places();
+        document.querySelectorAll<HTMLElement>(".shelf-place").forEach((element, i) => {
+          element.style.setProperty("--x", `${places[i].x}px`);
+          element.style.setProperty("--y", `${places[i].y}px`);
+          element.style.setProperty("--w", `${places[i].width}px`);
+          element.style.setProperty("--h", `${places[i].height}px`);
+        });
+      };
+      const point = (event: PointerEvent) => event.pointerType === "mouse" && stage.point(event.clientX, event.clientY);
+      /** Gives the page back its own colours and shows every text again. */
+      const giveUp = () => {
+        stage.dispose();
+        for (const section of sections) {
+          section.removeAttribute("data-away");
+          for (const name of ["--seen", "--t"]) section.style.removeProperty(name);
+        }
+        if (!alive) return;
+        setStage(null);
+        setState("off");
+      };
+      const lost = (event: Event) => {
+        event.preventDefault();
+        giveUp();
+      };
+      const element = canvas.current;
+      addEventListener("resize", measure);
+      addEventListener("pointermove", point, { passive: true });
+      element.addEventListener("webglcontextlost", lost);
+      detach = () => {
+        removeEventListener("resize", measure);
+        removeEventListener("pointermove", point);
+        element.removeEventListener("webglcontextlost", lost);
+      };
+
+      try {
+        measure();
+        await stage.start();
+        if (!alive) return;
+        measure();
+        void document.fonts?.ready.then(() => alive && measure());
+        setStage(stage);
+        setState("on");
+        if (process.env.NODE_ENV !== "production" || location.search.includes("film")) Object.assign(window, { stage, ready: true });
+      } catch (error) {
+        console.error("The 3D picture could not start:", error);
+        giveUp();
+      }
+    };
+    begin().catch((error) => {
+      console.error("The 3D picture could not start:", error);
+      if (alive) setState("off");
+    });
+
+    return () => {
+      alive = false;
+      detach();
+      made?.dispose();
+    };
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.dataset.stage = state;
+  }, [state]);
+
+  const flavour = chapter - 2;
+  return (
+    <StageContext.Provider value={stage}>
+      <canvas ref={canvas} className="stage" aria-hidden="true" />
+      <div className="loader" aria-hidden={state !== "loading"} style={{ "--loaded": loaded } as CSSProperties}>
+        <Logo />
+        <span className="sr-only" role="status">
+          {state === "loading" ? "Loading" : ""}
+        </span>
+      </div>
+      {children}
+      <nav className="dots" aria-label="Flavours" data-shown={flavour >= 0 && flavour < FLAVOUR_IDS.length}>
+        {FLAVOUR_IDS.map((id, i) => (
+          <a key={id} href={`#${id}`} aria-current={flavour === i || undefined} style={{ "--rind": FLAVOURS[id].rind } as CSSProperties}>
+            <span>{FLAVOURS[id].english}</span>
+          </a>
+        ))}
+      </nav>
+    </StageContext.Provider>
+  );
+}
