@@ -3,6 +3,7 @@ import { Experience } from "@/components/Experience";
 import { FlavourChapter } from "@/components/FlavourChapter";
 import { Header } from "@/components/Header";
 import { Logo } from "@/components/Logo";
+import { PackBuilder } from "@/components/PackBuilder";
 import { CHEERS, flavours, NIGHT, PITH, type World } from "@/content";
 
 const colours = (world: World, rind: string, onRind: string) => ({ "--wall": world.wall, "--ink": world.ink, "--rind": rind, "--on-rind": onRind }) as CSSProperties;
@@ -82,6 +83,7 @@ export default function Page() {
         <section id="pack" data-chapter="pack" className="chapter pack" style={colours(PITH, "#c62d10", "#fff3e4")}>
           <div className="pin">
             <h2>Six places, six flavours, your maths</h2>
+            <PackBuilder />
           </div>
         </section>
 
