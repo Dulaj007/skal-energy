@@ -22,3 +22,10 @@ You also need [Blender 5](https://www.blender.org/download/) and two variable fo
 | `models.py` | Cans, fruits, leaves and letters as meshes, in Blender |
 | `noise.py` | Shared helpers: noise, cells and normal maps |
 | `pack.mjs` | Turns all of it into WebP and one compressed GLB |
+
+`photos.mjs` takes the pictures of the running site: the ones in the main README, the preview for shared links, and the photographs that visitors without 3D get to see. Run it again after you change how something looks:
+
+```bash
+npm run dev
+node tools/photos.mjs http://localhost:3000
+```
