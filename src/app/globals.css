@@ -903,6 +903,168 @@ details p {
   }
 }
 
+/* ---------------------------------------------------------------- without the 3D picture */
+
+/* No WebGL, no JavaScript, or a file that did not arrive: photographs of the same scenes. */
+html:not([data-stage="on"], [data-stage="loading"]) {
+  .header {
+    position: absolute;
+  }
+
+  .header::before,
+  .dots,
+  .stage {
+    display: none;
+  }
+
+  .chapter {
+    height: auto;
+  }
+
+  .pin {
+    position: relative;
+    height: auto;
+    min-height: 100vh;
+    background: var(--still) center / cover;
+  }
+
+  .open .panel {
+    position: static;
+    opacity: 1;
+  }
+
+  .open .pin {
+    gap: 40px;
+  }
+
+  .pack .pin {
+    justify-content: center;
+    gap: 34px;
+  }
+
+  .shelf {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+    gap: 26px 16px;
+    max-width: 1240px;
+    margin: 0 auto 30px;
+  }
+
+  .shelf-place {
+    position: static;
+    width: auto;
+    height: auto;
+    display: grid;
+    justify-items: center;
+    gap: 8px;
+  }
+
+  .shelf-can {
+    position: static;
+    width: min(100%, 190px);
+    aspect-ratio: 13 / 24;
+    background: var(--still) center / cover;
+  }
+
+  .shelf-name,
+  .stepper {
+    position: static;
+    margin: 0;
+  }
+
+  .hero {
+    --still: url("../stills/hero.webp");
+  }
+
+  .skin {
+    --still: url("../stills/skin.webp");
+  }
+
+  #blood-orange {
+    --still: url("../stills/blood-orange.webp");
+  }
+
+  #pineapple {
+    --still: url("../stills/pineapple.webp");
+  }
+
+  #lime {
+    --still: url("../stills/lime.webp");
+  }
+
+  #blueberry {
+    --still: url("../stills/blueberry.webp");
+  }
+
+  #passion-fruit {
+    --still: url("../stills/passion-fruit.webp");
+  }
+
+  #dragon-fruit {
+    --still: url("../stills/dragon-fruit.webp");
+  }
+
+  .inside {
+    --still: url("../stills/inside.webp");
+  }
+
+  .open {
+    --still: url("../stills/open.webp");
+  }
+
+  .shelf-place:nth-child(1) {
+    --still: url("../stills/can-blood-orange.webp");
+  }
+
+  .shelf-place:nth-child(2) {
+    --still: url("../stills/can-pineapple.webp");
+  }
+
+  .shelf-place:nth-child(3) {
+    --still: url("../stills/can-lime.webp");
+  }
+
+  .shelf-place:nth-child(4) {
+    --still: url("../stills/can-blueberry.webp");
+  }
+
+  .shelf-place:nth-child(5) {
+    --still: url("../stills/can-passion-fruit.webp");
+  }
+
+  .shelf-place:nth-child(6) {
+    --still: url("../stills/can-dragon-fruit.webp");
+  }
+
+  @media (max-width: 820px), (max-aspect-ratio: 4/5) {
+    .chapter:not(.pack) .pin {
+      min-height: 0;
+      padding-top: 74vw;
+      background: linear-gradient(transparent 44vw, var(--wall) 72vw), var(--still) 58% 0 / auto 78vw no-repeat;
+    }
+  }
+}
+
+/* Without JavaScript the buttons have nothing to do. */
+html:not([data-stage]) :is(button.button, .sound, .stepper, .tray) {
+  display: none;
+}
+
+.lost {
+  min-height: 100vh;
+  padding: var(--edge);
+  background: #8a0f1f;
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 24px;
+}
+
+.lost .logo {
+  --ring: 1;
+  font-size: 1.55rem;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
