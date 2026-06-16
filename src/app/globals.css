@@ -43,7 +43,7 @@ h1 {
 }
 
 h2 {
-  font-size: clamp(2.35rem, 1.2rem + 3.7vw, 4.5rem);
+  font-size: clamp(2.1rem, 0.5rem + 4.2vw, 4.5rem);
 }
 
 p {
@@ -196,6 +196,18 @@ button {
   pointer-events: auto;
 }
 
+/* A veil in the colour of the wall: nobody sees it until a can passes below the menu. */
+.header::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 -26px;
+  z-index: -1;
+  pointer-events: none;
+  background: linear-gradient(var(--wall-now, var(--wall)), transparent);
+  opacity: 0.72;
+  transition: background 0.45s;
+}
+
 .header-logo {
   margin-right: auto;
   font-size: 1.55rem;
@@ -319,7 +331,8 @@ main,
 
 /* The stage says how present a chapter is (--seen, 0 to 1). Lines follow one another. */
 .panel {
-  width: min(100%, 27rem);
+  /* A share of the window, so that the text never reaches the fruit. */
+  width: min(100%, clamp(18.5rem, 30vw, 27rem));
   display: grid;
   gap: 0.95rem;
   justify-items: start;
@@ -353,8 +366,9 @@ main,
   --late: 0.22;
 }
 
-[data-away] {
-  visibility: hidden;
+/* Chapters that are not on screen stay readable for screen readers and the Tab key. */
+[data-away] :is(a, button, .shelf-place) {
+  pointer-events: none;
 }
 
 .text-right .pin {
@@ -368,7 +382,7 @@ main,
 }
 
 .hero .panel {
-  width: min(100%, 31rem);
+  width: min(100%, clamp(18.5rem, 32vw, 31rem));
 }
 
 .hero .panel p {
@@ -790,6 +804,77 @@ details p {
 
 /* ---------------------------------------------------------------- phones and tablets */
 
+@media (max-width: 1100px) {
+  .dots {
+    display: none;
+  }
+}
+
+/* A phone held sideways has room for the text, but not for much of it. */
+@media (max-height: 520px) and (min-aspect-ratio: 4/5) {
+  .header {
+    padding-top: 8px;
+  }
+
+  .pin {
+    padding: 58px var(--edge) 16px;
+  }
+
+  .panel {
+    gap: 0.45rem;
+    font-size: 0.92rem;
+  }
+
+  h1,
+  h2 {
+    font-size: clamp(1.7rem, 9vh, 2.4rem);
+  }
+
+  .button {
+    min-height: 42px;
+    padding: 8px 18px;
+  }
+
+  .flavour .tastes {
+    display: none;
+  }
+
+  .facts {
+    gap: 8px;
+  }
+
+  .facts dd {
+    font-size: 1.7rem;
+  }
+
+  .facts dt {
+    font-size: 0.85rem;
+    line-height: 1.2;
+  }
+
+  .pack .pin {
+    padding: 50px 12px 8px;
+  }
+
+  .pack h2 {
+    font-size: 1.15rem;
+  }
+
+  .shelf-name {
+    display: none;
+  }
+
+  .stepper {
+    top: calc(100% + 2px);
+  }
+
+  .slot {
+    width: 16px;
+    height: 28px;
+    border-radius: 4px;
+  }
+}
+
 @media (max-width: 820px), (max-aspect-ratio: 4/5) {
   .header {
     padding: 14px 18px 10px;
@@ -827,10 +912,6 @@ details p {
 
   h2 {
     font-size: clamp(2rem, 9vw, 2.9rem);
-  }
-
-  .dots {
-    display: none;
   }
 
   .facts {
