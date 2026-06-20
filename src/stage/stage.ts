@@ -90,7 +90,7 @@ export class Stage {
     renderer.toneMapping = NoToneMapping;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = PCFShadowMap;
-    this.assets = new Assets(renderer);
+    this.assets = new Assets(renderer, small);
     this.light = new Light(renderer, this.quality === "high" ? 2048 : 1024);
     this.post = new Post(renderer, this.quality === "high" ? 4 : 2);
     this.scene.add(this.light.group);

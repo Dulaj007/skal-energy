@@ -28,6 +28,19 @@ export interface Model {
 
 const base = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
+/**
+ * A picture with half the width and height. Unpacked on the graphics card it takes a
+ * quarter of the memory. The alpha channel holds data, so nothing may be mixed into it.
+ */
+async function halved(image: HTMLImageElement) {
+  try {
+    const small = { resizeWidth: image.width / 2, resizeHeight: image.height / 2, resizeQuality: "high" } as const;
+    return await createImageBitmap(image, { ...small, premultiplyAlpha: "none", colorSpaceConversion: "none" });
+  } catch {
+    return image;
+  }
+}
+
 export class Assets {
   readonly models = new Map<string, Model>();
   shared!: SharedTextures;
@@ -36,13 +49,16 @@ export class Assets {
   private manager = new LoadingManager();
   private anisotropy: number;
 
-  constructor(private renderer: WebGLRenderer) {
+  /** small: for phones, which show less detail and have less memory. */
+  constructor(private renderer: WebGLRenderer, private small = false) {
     this.loader = new TextureLoader(this.manager);
     this.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   }
 
-  private async texture(path: string, color: boolean, repeat = false) {
-    const texture = await this.loader.loadAsync(`${base}/textures/${path}.webp`);
+  /** close: a surface that fills the screen in some chapter and keeps its full size. */
+  private async texture(path: string, color: boolean, repeat = false, close = false) {
+    const texture: Texture = await this.loader.loadAsync(`${base}/textures/${path}.webp`);
+    if (this.small && !close) texture.image = await halved(texture.image as HTMLImageElement);
     texture.colorSpace = color ? SRGBColorSpace : NoColorSpace;
     texture.flipY = false;
     texture.anisotropy = this.anisotropy;
@@ -77,8 +93,8 @@ export class Assets {
     let wanted = this.flavours.get(id);
     if (!wanted) {
       wanted = Promise.all([
-        this.texture(`${id}/skin`, true, true),
-        this.texture(`${id}/skin-normal`, false, true),
+        this.texture(`${id}/skin`, true, true, true),
+        this.texture(`${id}/skin-normal`, false, true, true),
         this.texture(`${id}/print`, false),
         this.texture(`${id}/face`, true),
         this.texture(`${id}/face-normal`, false),
