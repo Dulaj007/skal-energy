@@ -1,5 +1,84 @@
-# SKAL
+<h1 align="center">SKAL</h1>
 
-A landing page for an energy drink in six fruit flavours, told as one long scroll in 3D. *Skal* is Swedish for peel: every can wears the skin of its fruit, and scrolling takes it off.
+<p align="center"><b>Energy with the peel on.</b><br>
+A landing page for an energy drink in six fruit flavours, told as one long scroll in 3D.</p>
 
-This is a concept brand and a design study. There is no drink to buy.
+<p align="center">
+  <a href="https://dulaj007.github.io/skal-energy/"><b>Open the website</b></a> ·
+  <a href="#run-it">Run it</a> ·
+  <a href="#how-it-is-built">How it is built</a> ·
+  <a href="tools/README.md">How the fruit is made</a>
+</p>
+
+![An orange Skal can hangs in front of a deep red wall, with slices of blood orange around it](docs/hero.webp)
+
+*Skal* is Swedish for peel. Every can wears the embossed skin of its fruit. Scroll, and the skin comes off in one long spiral with the next flavour waiting below it, while the wall behind takes the colour of the fruit's flesh. Under the last peel there is no can left, only fruit. At the very end the ring flies off and lands above the A: *skål*, cheers.
+
+![The lime skin peels off the can and shows the blueberry skin below it](docs/peel.webp)
+
+> Skal is a concept brand and a design study. There is no drink to buy.
+
+## What you can do on the page
+
+| | |
+|---|---|
+| ![Close-up of the embossed can with drops of water](docs/skin.webp) | ![A lime can between slices of lime](docs/lime.webp) |
+| **Look closely.** The skin of the fruit is pressed into the metal and catches the light, down to the drops of water. | **Peel six flavours.** Blood orange, pineapple, lime, blueberry, passion fruit and dragon fruit. |
+| ![Six slices of fruit stacked in the shape of a can](docs/inside.webp) | ![Six cans next to each other with buttons to add them](docs/pack.webp) |
+| **See what is inside.** The can becomes a stack of six slices. | **Build a six-pack.** Share it as a link or save it as a picture. It stays in your browser. |
+
+There is also sound, made in the browser and switched off until you ask for it.
+
+## Run it
+
+You need Node 22 or newer.
+
+```bash
+npm install
+npm run dev            # http://localhost:3000
+```
+
+| Command | What it does |
+|---|---|
+| `npm run build` | Writes the finished static site to `out/` |
+| `npm run preview` | Serves `out/` on http://localhost:4000 |
+| `npm run lint`, `npm run typecheck` | ESLint and TypeScript |
+| `npm test` | Unit tests for the pack, the timeline, the peel and the colours |
+| `npm run test:browser` | Uses the built site in your Chrome: keyboard, sharing, phone, no 3D, no JavaScript |
+
+Two settings, both optional: `BASE_PATH=/skal-energy` when the site lives in a sub-folder, and `SITE_URL=https://example.com` for link previews. The site is only files, so any web host will do.
+
+## How it is built
+
+Next.js 16 and React 19 for the page, three.js for the picture, plain CSS. No animation library, no post-processing library, no stock textures or models.
+
+```
+src/
+  content.ts        texts and colours of the six flavours
+  app/              page, styles, fallback pictures
+  components/       header, chapters, six-pack builder
+  lib/              six-pack, storage, sounds
+  stage/            the 3D picture
+    timeline.ts     scroll position -> chapter and progress
+    shots.ts        where can, camera and light are in every chapter
+    peel.ts         the spiral cut
+    fruits.ts       where fruits fly, and the stack of slices
+    materials.ts    printed metal, wet flesh, skins
+    light.ts        key light, studio reflections, soft shadows
+    post.ts         glow and colour finish
+    stage.ts        brings everything together, once per frame
+tools/              the code that makes textures, letters and models
+```
+
+A few details that may be interesting:
+
+- **One input.** The whole film is a function of the scroll position ([timeline.ts](src/stage/timeline.ts)). It runs backwards as well as forwards, and it rests whenever there is something to read.
+- **The peel** ([peel.ts](src/stage/peel.ts)) cuts the wall of the can along a helix. Behind the knife the strip lies on the metal. In front of it the strip is rebuilt for every picture by walking along its length and bending a little with each step, so it can never tear off.
+- **Flesh that glows.** The alpha channel of every cut face says how much light it lets through. Slices light up when the lamp is behind them.
+- **The light** is a spotlight that shines through a moving caustic pattern, like sun through a full glass. The metal mirrors a small photo studio that is painted in the colour of the current wall.
+- **Everybody gets a page.** Without WebGL or JavaScript there are photographs of the same scenes. With reduced motion nothing moves by itself. All texts are ordinary HTML and all controls work with the keyboard.
+- **It stays fast.** Flavours load one after the other behind the first picture, shaders are warmed up before they are needed, and slow devices get fewer pixels instead of fewer frames.
+
+## Licence
+
+The code is under the [MIT licence](LICENSE). The typefaces [Anybody](https://github.com/Etcetera-Type-Co/Anybody) and [Familjen Grotesk](https://github.com/Familjen/Familjen-Grotesk) are under the SIL Open Font License; the texts are next to the files in [src/fonts](src/fonts).
