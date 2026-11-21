@@ -408,7 +408,8 @@ export class Stage {
       const whole = Math.round(turn / TAU) * TAU;
       spin = mix(mix(pose.ry, turn, blend), whole + pose.ry, home);
       peel.group.position.set(pose.x + fall * 0.5, can.group.position.y - fall * fall * 6.5, pose.z + fall * 0.4);
-      peel.group.rotation.set(pose.rx * (1 - fall), fall > 0 ? turn - fall * 1.2 : spin, pose.rz + fall * 0.5, "ZXY");
+      // Every movement of the can has to be in here, too, or the metal pokes through the skin.
+      peel.group.rotation.set(pose.rx * (1 - fall), fall > 0 ? turn - fall * 1.2 : spin, pose.rz + wave + fall * 0.5, "ZXY");
       peel.group.scale.setScalar(pose.scale);
       peel.group.children.forEach((child) => (child.position.y = -CAN_MIDDLE));
       void this.assets.flavour(now).then((t) => peel.label.wear(t));
