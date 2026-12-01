@@ -2,6 +2,7 @@ import { Color, Group, InstancedMesh, type Material, Matrix4, Mesh, NoToneMappin
 import { FLAVOUR_IDS, FLAVOURS, type FlavourId, type World } from "@/content";
 import { Assets } from "./assets";
 import { Can, CAN_MIDDLE, canMetal, Peel } from "./can";
+import { type Frame, FOV, tallAt } from "./frame";
 import { type Cue, FruitSet, fruitSet, Stack } from "./fruits";
 import { Light, softenShadows } from "./light";
 import { leafMaterial, shared, sprayMaterial } from "./materials";
@@ -29,9 +30,10 @@ interface Paint {
   glow: Color;
 }
 
-const FOV = 28;
 /** Height of the camera in front of the row of cans. */
 const ROW_EYE = 0;
+/** Distance of the camera from that row. */
+const ROW_FAR = 8.6;
 const WHITE = new Color("#ffffff");
 const paints = new Map<World, Paint>();
 function paint(world: World): Paint {
@@ -61,7 +63,7 @@ export class Stage {
   private moment: Moment = { cursor: 0, within: [] };
   private pose: Pose = SHOTS[0].pose(0, { wide: 1 });
   private wide = 1;
-  private size = new Vector2(1, 1);
+  private window: Frame = { width: 1, height: 1, full: 1, free: [] };
   private ratio = 1;
   private frame = 0;
   private last = 0;
@@ -121,7 +123,6 @@ export class Stage {
     await this.can.wear(FLAVOUR_IDS[0]);
     await this.addSet(0);
     if (!this.alive) return;
-    this.resize();
     this.update(0);
     await this.warm(this.can.group, this.peel.group, this.ring, this.spray, ...[...this.sets.values()].map((set) => set.group));
     if (!this.alive) return;
@@ -195,18 +196,21 @@ export class Stage {
     this.spans = spans;
   }
 
-  resize() {
-    const { innerWidth: width, innerHeight: height } = window;
-    this.size.set(width, height);
+  resize(frame: Frame = this.window) {
+    this.window = frame;
+    const { width, height, full } = frame;
     this.renderer.setPixelRatio(this.ratio);
-    this.renderer.setSize(width, height, false);
-    this.post.setSize(Math.round(width * this.ratio), Math.round(height * this.ratio));
+    this.renderer.setSize(width, full, false);
+    this.post.setSize(Math.round(width * this.ratio), Math.round(full * this.ratio));
     this.camera.aspect = width / height;
+    // Everything is arranged in the part above the address bar. Below it the picture goes on.
+    if (full > height) this.camera.setViewOffset(width, height, 0, 0, width, full);
+    else this.camera.clearViewOffset();
     this.wide = smooth(0.55, 1.45, this.camera.aspect);
   }
 
   point(x: number, y: number) {
-    this.pointer.set((x / this.size.x) * 2 - 1, 1 - (y / this.size.y) * 2);
+    this.pointer.set((x / this.window.width) * 2 - 1, 1 - (y / this.window.height) * 2);
   }
 
   /** Lifts a can out of the row. */
@@ -217,12 +221,12 @@ export class Stage {
   /** Where the cans of the row are on the screen, for the buttons on top of them. */
   places(): { x: number; y: number; width: number; height: number }[] {
     const { scale, stepX, height } = this.rowLayout();
-    const pixels = this.size.y / height;
+    const pixels = this.window.height / height;
     return FLAVOUR_IDS.map((_, i) => {
       const home = this.rowPlace(i);
       return {
-        x: this.size.x / 2 + home.x * pixels,
-        y: this.size.y / 2 - (home.y - ROW_EYE) * pixels,
+        x: this.window.width / 2 + home.x * pixels,
+        y: this.window.height / 2 - (home.y - ROW_EYE) * pixels,
         width: stepX * pixels,
         height: 2.72 * scale * pixels,
       };
@@ -243,12 +247,12 @@ export class Stage {
   }
 
   private visible(z = 0) {
-    const height = 2 * Math.tan((FOV * Math.PI) / 360) * (this.pose.cz - z);
+    const height = tallAt(this.pose.cz - z);
     return { height, width: height * this.camera.aspect };
   }
 
   private rowLayout() {
-    const height = 2 * Math.tan((FOV * Math.PI) / 360) * 8.6;
+    const height = tallAt(ROW_FAR);
     const width = height * this.camera.aspect;
     const columns = width < 3.6 ? 3 : 6;
     const stepX = Math.min(1.24, (width * 0.94) / columns);
@@ -294,9 +298,9 @@ export class Stage {
     const target = window.scrollY;
     const before = this.scroll;
     // Far jumps (a click in the menu) must not play the whole film in between.
-    this.scroll = calm || Math.abs(target - before) > this.size.y * 6 ? target : damp(before, target, 9, dt);
-    this.speed = damp(this.speed, dt > 0 ? (this.scroll - before) / this.size.y / dt : 0, 5, dt);
-    momentAt(this.spans, this.scroll, this.size.y, this.moment);
+    this.scroll = calm || Math.abs(target - before) > this.window.height * 6 ? target : damp(before, target, 9, dt);
+    this.speed = damp(this.speed, dt > 0 ? (this.scroll - before) / this.window.height / dt : 0, 5, dt);
+    momentAt(this.spans, this.scroll, this.window.height, this.moment);
     if (this.born < 0) this.born = this.time;
     const birth = calm ? 1 : clamp((this.time - this.born) / 2.1);
 

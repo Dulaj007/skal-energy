@@ -3,6 +3,7 @@
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
 import { FLAVOUR_IDS, FLAVOURS } from "@/content";
 import { sound } from "@/lib/sound";
+import { type Frame, STACKED } from "@/stage/frame";
 import type { Stage } from "@/stage/stage";
 import { Logo } from "./Logo";
 import { StageContext } from "./StageContext";
@@ -76,15 +77,35 @@ export function Experience({ children }: { children: ReactNode }) {
         },
       }));
 
-      let width = 0;
-      let height = 0;
+      const element = canvas.current;
+      const pins = sections.map((section) => section.querySelector<HTMLElement>(".pin")!);
+      const header = document.querySelector<HTMLElement>(".header")!;
+      const stacked = matchMedia(STACKED);
+      /**
+       * The chapters are as high as the window with the address bar of a phone, the canvas is
+       * as high as the window without it. Both stay the same when the bar comes and goes, so
+       * the picture never jumps while somebody scrolls.
+       */
+      const frame = (): Frame => {
+        const height = pins[0].offsetHeight;
+        const size = { width: innerWidth, height, full: Math.max(height, element.clientHeight) };
+        if (!stacked.matches) return { ...size, free: [] };
+        const free = pins.map((pin, i) => {
+          const texts = [...pin.querySelectorAll<HTMLElement>(".panel")];
+          const top = header.offsetHeight;
+          const bottom = Math.min(height, ...texts.map((text) => text.offsetTop - 12));
+          sections[i].style.setProperty("--free-top", `${top}px`);
+          sections[i].style.setProperty("--free-bottom", `${bottom}px`);
+          return { top: top / height, bottom: bottom / height };
+        });
+        return { ...size, free };
+      };
+      let known = "";
       const measure = () => {
-        // Phones change the height of the window when their address bar hides. That is no reason to jump.
-        const same = innerWidth === width && Math.abs(innerHeight - height) < 140 && matchMedia("(pointer: coarse)").matches;
-        if (!same) {
-          width = innerWidth;
-          height = innerHeight;
-          stage.resize();
+        const now = frame();
+        if (JSON.stringify(now) !== known) {
+          known = JSON.stringify(now);
+          stage.resize(now);
         }
         stage.measure(sections.map((section) => ({ top: section.getBoundingClientRect().top + scrollY, height: section.offsetHeight })));
         placeShelf();
@@ -104,7 +125,7 @@ export function Experience({ children }: { children: ReactNode }) {
         stage.dispose();
         for (const section of sections) {
           section.removeAttribute("data-away");
-          for (const name of ["--seen", "--t"]) section.style.removeProperty(name);
+          for (const name of ["--seen", "--t", "--free-top", "--free-bottom"]) section.style.removeProperty(name);
         }
         if (!alive) return;
         setStage(null);
@@ -114,7 +135,6 @@ export function Experience({ children }: { children: ReactNode }) {
         event.preventDefault();
         giveUp();
       };
-      const element = canvas.current;
       addEventListener("resize", measure);
       addEventListener("pointermove", point, { passive: true });
       element.addEventListener("webglcontextlost", lost);
