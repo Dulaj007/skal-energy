@@ -25,5 +25,41 @@ export interface Frame {
   free: Free[];
 }
 
+/** The window as the camera sees it. */
+export interface View {
+  /** 0 for a phone held upright, 1 for a desktop. */
+  wide: number;
+  /** Width divided by height. */
+  aspect: number;
+  free?: Free;
+}
+
+/** Outline of a can at scale 1, seen from the front. */
+export const CAN = { height: 2.67, width: 1.06 };
+
 /** How much of the scene the window shows from top to bottom at a distance from the camera. */
 export const tallAt = (distance: number) => 2 * Math.tan((FOV * Math.PI) / 360) * distance;
+
+export interface Fit {
+  /** Middle of the free space. */
+  y: number;
+  /** The largest can that fits. */
+  scale: number;
+  /** Size of the free space. */
+  width: number;
+  height: number;
+}
+
+/**
+ * The largest can that fits between header and text, whatever the size of the phone.
+ * fill: share of the height it may take, most: share of the width, above: what grows out
+ * of its lid, in units of the can.
+ */
+export function fit({ aspect, free }: View, distance: number, { fill = 0.9, most = 0.44, above = 0 } = {}): Fit {
+  const { top, bottom } = free ?? { top: 0, bottom: 1 };
+  const tall = tallAt(distance);
+  const width = tall * aspect;
+  const height = Math.max(0.1, bottom - top) * tall;
+  const scale = Math.min((height * fill) / (CAN.height + above), (width * most) / CAN.width);
+  return { y: (0.5 - (top + bottom) / 2) * tall - (above / 2) * scale, scale, width, height };
+}

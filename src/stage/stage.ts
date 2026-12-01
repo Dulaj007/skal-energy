@@ -2,13 +2,13 @@ import { Color, Group, InstancedMesh, type Material, Matrix4, Mesh, NoToneMappin
 import { FLAVOUR_IDS, FLAVOURS, type FlavourId, type World } from "@/content";
 import { Assets } from "./assets";
 import { Can, CAN_MIDDLE, canMetal, Peel } from "./can";
-import { type Frame, FOV, tallAt } from "./frame";
+import { type Frame, FOV, tallAt, type View } from "./frame";
 import { type Cue, FruitSet, fruitSet, Stack } from "./fruits";
 import { Light, softenShadows } from "./light";
 import { leafMaterial, shared, sprayMaterial } from "./materials";
 import { clamp, damp, mix, ramp, seeded, settle, smooth, TAU } from "./math";
 import { Post } from "./post";
-import { FIRST_FLAVOUR, INSIDE, mixPose, OPEN, PACK, type Pose, SHOTS } from "./shots";
+import { FAR, FIRST_FLAVOUR, INSIDE, mixPose, OPEN, PACK, type Pose, SHOTS, STACK_GAP, stackOpen } from "./shots";
 import { sideOf } from "./sides";
 import { momentAt, type Moment, type Span } from "./timeline";
 import { Wall } from "./wall";
@@ -61,7 +61,7 @@ export class Stage {
   private sets = new Map<number, FruitSet>();
   private spans: Span[] = [];
   private moment: Moment = { cursor: 0, within: [] };
-  private pose: Pose = SHOTS[0].pose(0, { wide: 1 });
+  private pose: Pose = SHOTS[0].pose(0, { wide: 1, aspect: 1.6 });
   private wide = 1;
   private window: Frame = { width: 1, height: 1, full: 1, free: [] };
   private ratio = 1;
@@ -209,6 +209,11 @@ export class Stage {
     this.wide = smooth(0.55, 1.45, this.camera.aspect);
   }
 
+  /** The window as chapter i sees it. */
+  private view(i: number): View {
+    return { wide: this.wide, aspect: this.camera.aspect, free: this.window.free[i] };
+  }
+
   point(x: number, y: number) {
     this.pointer.set((x / this.window.width) * 2 - 1, 1 - (y / this.window.height) * 2);
   }
@@ -310,9 +315,8 @@ export class Stage {
     const g = cursor - from;
     const a = SHOTS[from];
     const b = SHOTS[to];
-    const view = { wide: this.wide };
     const eased = smooth(0, 1, g);
-    const pose = mixPose(a.pose(within[from] ?? 0, view), b.pose(within[to] ?? 0, view), eased, this.pose);
+    const pose = mixPose(a.pose(within[from] ?? 0, this.view(from)), b.pose(within[to] ?? 0, this.view(to)), eased, this.pose);
 
     const chapter = Math.round(cursor);
     if (chapter !== this.chapter) {
@@ -373,7 +377,6 @@ export class Stage {
     this.scene.environmentRotation.y = Math.sin(this.time * 0.12) * 0.22;
 
     const { width, height } = this.visible(-1.4);
-    const upright = this.camera.aspect < 0.82;
     // Where the can covers the wall, seen from the camera.
     const { x, cx, cz } = this.pose;
     const split = cx + ((x - cx) * (cz + 1.4)) / cz;
@@ -382,7 +385,22 @@ export class Stage {
     if (b.word && b !== a) words.set(b.word, a.word === b.word ? 1 : smooth(0.48, 1, g));
     for (const id of ["skal", ...FLAVOUR_IDS] as const) {
       const brand = id === "skal";
-      wall.show(id, (words.get(id) ?? 0) * (brand ? smooth(0.1, 0.9, birth) : 1), { width, height, upright, y: height * (brand ? 0.17 : 0.21), split });
+      const out = (words.get(id) ?? 0) * (brand ? smooth(0.1, 0.9, birth) : 1);
+      const flavour = brand ? 0 : FLAVOUR_IDS.indexOf(id);
+      const end = brand && this.moment.cursor > PACK;
+      const free = this.window.free[brand ? (end ? OPEN : 0) : flavour + FIRST_FLAVOUR];
+      const level = { width, edge: 0, room: 0 };
+      if (!free) wall.show(id, out, { ...level, y: height * (brand ? 0.17 : 0.21), split });
+      else if (end) {
+        // As wide as the window, with room for the ring above it. It comes when the camera is back from the lid.
+        const size = (width * 0.92) / 5.2;
+        wall.show(id, out * smooth(0.4, 0.66, this.moment.within[OPEN] ?? 0), { ...level, y: (0.5 - free.top) * height - size * 0.96 });
+      } else if (this.camera.aspect > 1) wall.show(id, out, { ...level, y: height * 0.21, split });
+      else {
+        // Upright next to the can, on the side it leaves free.
+        const room = (free.bottom - free.top) * height;
+        wall.show(id, out, { ...level, edge: -sideOf(flavour), room: room * 0.96, y: (0.5 - (free.top + free.bottom) / 2) * height });
+      }
     }
   }
 
@@ -431,7 +449,7 @@ export class Stage {
     can.group.visible = cursor < PACK - 0.02 || cursor > PACK + 0.02;
     this.stack.group.visible = bare && this.row.length > 0;
     const within = this.moment.within[INSIDE] ?? 0;
-    const gap = bare ? 0.3 * smooth(0.05, 0.75, within) * (1 - smooth(PACK - 1, PACK - 0.6, cursor)) + 0.02 * smooth(0.9, 1, g) * (toStack ? 1 : 0) : 0;
+    const gap = bare ? STACK_GAP * stackOpen(within) * (1 - smooth(PACK - 1, PACK - 0.6, cursor)) + 0.02 * smooth(0.9, 1, g) * (toStack ? 1 : 0) : 0;
     const away = this.stack.group.visible ? this.stack.spread(gap, calm ? 0 : this.time) : 0;
     can.lid.position.y = -CAN_MIDDLE + away;
     can.base.position.y = (can.base.userData.y ??= can.base.position.y) - away;
@@ -443,9 +461,14 @@ export class Stage {
 
   private updateFruits(cursor: number, within: number[], pose: Pose, birth: number) {
     const at = new Vector3(pose.x, pose.y, pose.z);
+    const tall = tallAt(FAR);
+    const half = (tall * this.camera.aspect) / 2;
     this.sets.forEach((set, i) => {
       const own = i + FIRST_FLAVOUR;
       const cue: Cue = { enter: smooth(own - 0.72, own, cursor), leave: smooth(own + 0.02, own + 0.7, cursor), t: within[own] ?? 0, time: this.time, can: at, wide: this.wide, side: sideOf(i), apart: 0 };
+      // The fruits of the first flavour are also the ones around the can on the first screen.
+      const free = this.window.free[i === 0 && cursor < 1 ? 0 : own];
+      if (free) cue.close = { spread: Math.min(half * 0.4, pose.scale * 1.15), size: pose.scale, floor: (0.5 - free.bottom) * tall };
       if (i === 0) {
         // The first fruits are already there when the page opens.
         cue.enter = smooth(0.25, 1, birth);
@@ -487,15 +510,14 @@ export class Stage {
       // The ring leaves the can and lands above the A.
       const word = this.wall.word("skal");
       const size = word.scale.x;
-      const upright = word.rotation.z !== 0;
-      const home = this.wall.letterAt("skal", 2, 0.74, new Vector3());
+      const home = this.wall.letterAt("skal", 2, this.window.free[OPEN] ? 0.65 : 0.74, new Vector3());
       const start = new Vector3(0, 1.3, -0.24).applyEuler(this.can.group.rotation).multiplyScalar(pose.scale).add(this.can.group.position);
       const f = smooth(0.34, 0.86, t);
       this.ring.position.lerpVectors(start, home, f);
       this.ring.position.y += Math.sin(f * Math.PI) * 0.5;
       this.ring.position.z += Math.sin(f * Math.PI) * 1.6;
       this.ring.scale.setScalar(mix(0.12, size * 0.185, f) * smooth(0.3, 0.36, t));
-      this.ring.rotation.set((1 - f) * -1.2 + f * TAU, (1 - f) * 2.4, upright ? Math.PI / 2 : 0);
+      this.ring.rotation.set((1 - f) * -1.2 + f * TAU, (1 - f) * 2.4, 0);
     }
     const burst = ramp(0.14, 0.62, t);
     this.spray.visible = here && burst > 0 && burst < 1;
