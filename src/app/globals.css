@@ -1107,6 +1107,34 @@ details p {
   }
 }
 
+/* Fingers do not hover: a button stays lifted after a tap otherwise. */
+@media (hover: none) {
+  .button:hover {
+    transform: none;
+    box-shadow: none;
+  }
+
+  .button.quiet:hover {
+    box-shadow: inset 0 0 0 2px var(--ink);
+  }
+
+  .stepper button:hover:enabled {
+    transform: none;
+  }
+
+  .button:active,
+  .stepper button:active:enabled {
+    transform: scale(0.95);
+  }
+
+  /* Two quick taps on plus add two cans. They do not zoom. */
+  a,
+  button {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
 /* ---------------------------------------------------------------- without the 3D picture */
 
 /* No WebGL, no JavaScript, or a file that did not arrive: photographs of the same scenes. */
