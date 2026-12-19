@@ -23,6 +23,8 @@ export interface Frame {
   full: number;
   /** The space of every chapter that the picture has for itself. Empty when the text stands beside it. */
   free: Free[];
+  /** Room for name and counter below every can of the six-pack. */
+  below: number;
 }
 
 /** The window as the camera sees it. */
@@ -62,4 +64,19 @@ export function fit({ aspect, free }: View, distance: number, { fill = 0.9, most
   const height = Math.max(0.1, bottom - top) * tall;
   const scale = Math.min((height * fill) / (CAN.height + above), (width * most) / CAN.width);
   return { y: (0.5 - (top + bottom) / 2) * tall - (above / 2) * scale, scale, width, height };
+}
+
+/** Where the cans of the six-pack stand, in pixels. The first line is the top one. */
+export function shelf({ width, height, free, below }: { width: number; height: number; free: Free; below: number }, count = 6) {
+  const columns = width / height < 0.84 ? 3 : count;
+  const lines = Math.ceil(count / columns);
+  const step = (width * 0.94) / columns;
+  const line = ((free.bottom - free.top) * height) / lines;
+  const can = Math.max(40, Math.min(line - below - 14, (step * 0.8 * CAN.height) / CAN.width));
+  return Array.from({ length: count }, (_, i) => ({
+    x: width / 2 + ((i % columns) - (columns - 1) / 2) * step,
+    y: free.top * height + Math.floor(i / columns) * line + (line - below - can) / 2 + can / 2,
+    width: step,
+    height: can,
+  }));
 }

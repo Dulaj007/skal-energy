@@ -2,7 +2,7 @@ import { Color, Group, InstancedMesh, type Material, Matrix4, Mesh, NoToneMappin
 import { FLAVOUR_IDS, FLAVOURS, type FlavourId, type World } from "@/content";
 import { Assets } from "./assets";
 import { Can, CAN_MIDDLE, canMetal, Peel } from "./can";
-import { type Frame, FOV, tallAt, type View } from "./frame";
+import { type Frame, FOV, shelf, tallAt, type View } from "./frame";
 import { type Cue, FruitSet, fruitSet, Stack } from "./fruits";
 import { Light, softenShadows } from "./light";
 import { leafMaterial, shared, sprayMaterial } from "./materials";
@@ -63,7 +63,7 @@ export class Stage {
   private moment: Moment = { cursor: 0, within: [] };
   private pose: Pose = SHOTS[0].pose(0, { wide: 1, aspect: 1.6 });
   private wide = 1;
-  private window: Frame = { width: 1, height: 1, full: 1, free: [] };
+  private window: Frame = { width: 1, height: 1, full: 1, free: [], below: 0 };
   private ratio = 1;
   private frame = 0;
   private last = 0;
@@ -225,17 +225,17 @@ export class Stage {
 
   /** Where the cans of the row are on the screen, for the buttons on top of them. */
   places(): { x: number; y: number; width: number; height: number }[] {
-    const { scale, stepX, height } = this.rowLayout();
-    const pixels = this.window.height / height;
-    return FLAVOUR_IDS.map((_, i) => {
-      const home = this.rowPlace(i);
-      return {
-        x: this.window.width / 2 + home.x * pixels,
-        y: this.window.height / 2 - (home.y - ROW_EYE) * pixels,
-        width: stepX * pixels,
-        height: 2.72 * scale * pixels,
-      };
-    });
+    const { width, height, below } = this.window;
+    const free = this.window.free[PACK];
+    if (free) return shelf({ width, height, free, below });
+    const pixels = height / tallAt(ROW_FAR);
+    const stepX = Math.min(1.24, (tallAt(ROW_FAR) * this.camera.aspect * 0.94) / FLAVOUR_IDS.length);
+    return FLAVOUR_IDS.map((_, i) => ({
+      x: width / 2 + (i - (FLAVOUR_IDS.length - 1) / 2) * stepX * pixels,
+      y: height / 2 - 0.12 * pixels,
+      width: stepX * pixels,
+      height: 2.72 * Math.min(0.78, stepX * 0.66) * pixels,
+    }));
   }
 
   /** A picture of the row with the flavours of a pack in it, without the page on top. */
@@ -254,21 +254,6 @@ export class Stage {
   private visible(z = 0) {
     const height = tallAt(this.pose.cz - z);
     return { height, width: height * this.camera.aspect };
-  }
-
-  private rowLayout() {
-    const height = tallAt(ROW_FAR);
-    const width = height * this.camera.aspect;
-    const columns = width < 3.6 ? 3 : 6;
-    const stepX = Math.min(1.24, (width * 0.94) / columns);
-    const scale = columns === 3 ? Math.min(0.4, stepX * 0.72) : Math.min(0.78, stepX * 0.66);
-    return { columns, stepX, scale, height };
-  }
-
-  private rowPlace(i: number) {
-    const { columns, stepX, scale } = this.rowLayout();
-    const line = Math.floor(i / columns);
-    return { x: ((i % columns) - (columns - 1) / 2) * stepX, y: columns === 6 ? ROW_EYE + 0.12 : ROW_EYE + 0.86 - line * (2.68 * scale + 0.5) };
   }
 
   private tick = (now: number) => {
@@ -485,18 +470,25 @@ export class Stage {
     if (!this.row.length) return;
     const enter = cursor - (PACK - 1);
     const leave = cursor - PACK;
-    const visible = enter > 0.15 && leave < 0.95;
-    const { scale } = this.rowLayout();
+    const visible = enter > 0.15 && leave < (this.window.free[PACK] ? 0.75 : 0.95);
+    const places = this.places();
+    const { width, height } = this.window;
+    const pixels = height / tallAt(ROW_FAR);
+    // Where names and counters stand close to the cans, both have to come and go with the page.
+    const page = this.window.free[PACK] ? tallAt(ROW_FAR) * (clamp(leave) * (1 + clamp(leave)) - clamp(1 - enter)) : null;
     this.row.forEach((can, i) => {
       can.group.visible = visible;
       if (!visible) return;
-      const { x, y } = this.rowPlace(i);
+      const x = (places[i].x - width / 2) / pixels;
+      const y = ROW_EYE + (height / 2 - places[i].y) / pixels;
+      const scale = places[i].height / pixels / 2.72;
       const inn = 1 - (1 - ramp(0.3 + i * 0.05, 0.75 + i * 0.05, enter)) ** 3;
       const out = ramp(0.05 + i * 0.05, 0.6 + i * 0.05, leave) ** 2;
       this.lift[i] = damp(this.lift[i], this.lifted === i ? 1 : 0, 10, 1 / 60);
       const up = this.lift[i];
       const float = this.options.calm ? 0 : Math.sin(this.time * 0.9 + i * 1.1) * 0.02;
-      can.group.position.set(x, y + (1 - inn) * -5 + out * 5 + float + up * 0.12, up * 0.5);
+      const way = page === null ? (1 - inn) * -5 + out * 5 : page - (1 - inn) * 1.4;
+      can.group.position.set(x, y + way + float + up * 0.12, up * 0.5);
       can.group.scale.setScalar(scale);
       can.group.rotation.set(0.1 + up * 0.1, (1 - inn) * 4 + out * 3 + up * 0.35 + (this.options.calm ? 0 : Math.sin(this.time * 0.4 + i) * 0.1), -0.04 - up * 0.05, "ZXY");
     });

@@ -1006,28 +1006,59 @@ details p {
   }
 
   .shelf-name {
-    font-size: 0.86rem;
-    top: calc(100% + 2px);
+    font-size: clamp(0.76rem, 3.3vw, 1.1rem);
+    line-height: 1.2;
+    top: calc(100% + 1px);
+    white-space: nowrap;
   }
 
   .stepper {
-    top: calc(100% + 1.4rem);
-    margin-left: -52px;
-    width: 104px;
+    --button: min(clamp(34px, 9.4vw, 44px), var(--w, 130px) * 0.345);
+    top: calc(100% + 1px + 1.45em);
   }
 
   .tray {
-    gap: 6px 16px;
+    display: grid;
+    grid-template-columns: auto auto;
+    justify-content: center;
+    gap: 8px 14px;
   }
 
   .slot {
-    width: 18px;
-    height: 32px;
+    width: 19px;
+    height: 34px;
     border-radius: 5px;
   }
 
+  .slots {
+    gap: 5px;
+  }
+
+  /* Two lines at most, so that nothing above it moves when the words change. */
   .state {
     min-width: 0;
+    width: clamp(6.4rem, 38vw, 15rem);
+    min-height: 2.4em;
+    display: grid;
+    align-items: center;
+    font-size: 0.94em;
+    line-height: 1.2;
+  }
+
+  .actions {
+    grid-column: 1 / -1;
+    justify-content: center;
+    gap: 4px 8px;
+  }
+
+  .actions .button {
+    padding-inline: clamp(10px, 3.6vw, 24px);
+    font-size: clamp(0.84rem, 3.7vw, 1.1rem);
+    white-space: nowrap;
+  }
+
+  .actions .button.bare {
+    padding-inline: 4px;
   }
 
   .open .panel {
@@ -1051,6 +1082,28 @@ details p {
 
   .small .logo {
     grid-row: auto;
+  }
+}
+
+/* One button with minus and plus: buttons of neighbours never run into each other. */
+@media (max-aspect-ratio: 1/1), (max-width: 820px) and (min-height: 521px) {
+  .stepper {
+    left: 50%;
+    margin-left: calc(var(--button) * -1.36);
+    width: calc(var(--button) * 2.72);
+    grid-template-columns: var(--button) 1fr var(--button);
+    border-radius: 99px;
+    background: color-mix(in srgb, var(--rind) 20%, transparent);
+  }
+
+  .stepper button {
+    width: var(--button);
+    height: var(--button);
+  }
+
+  .stepper button:disabled {
+    background: none;
+    color: var(--ink);
   }
 }
 
