@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { CAN, fit, shelf, STACKED, tallAt, type View } from "@/stage/frame";
+import { CAN, fit, LOW, shelf, STACKED, tallAt, type View } from "@/stage/frame";
 import { FIRST_FLAVOUR, INSIDE, OPEN, SHOTS, STACK_GAP, stackOpen, wordHeight } from "@/stage/shots";
 
 /** Width, height, and where the picture ends and the text begins, in pixels. */
@@ -93,5 +93,5 @@ describe("the six-pack on small screens", () => {
 
 it("uses the same windows in the styles and in the picture", () => {
   const css = readFileSync("src/app/globals.css", "utf8");
-  expect(css).toContain(`@media ${STACKED} {`);
+  for (const query of [STACKED, LOW]) expect(css).toContain(`@media ${query} {`);
 });

@@ -62,19 +62,19 @@ function flavourShot(id: FlavourId, index: number): Shot {
     room: 1,
     glow: 1,
     pose: (t, view) => {
-      const { wide, free } = view;
+      const { wide, free, low } = view;
       if (free) {
         const { y, scale, width } = fit(view, FAR, { above });
         return { ...base, x: side * ASIDE * width, y, rx: 0.12, ry: side * -0.12 + (t - 0.5) * 0.5, rz: side * -0.07, scale, lx: side * -4.6, cy: 0.12 - t * 0.1, cz: FAR };
       }
       return {
         ...base,
-        x: side * 0.92 * wide,
+        x: side * (0.92 * wide + (low ? 0.5 : 0)),
         y: mix(0.52, -0.06, wide),
         rx: 0.12,
         ry: side * -0.16 + (t - 0.5) * 0.5,
         rz: side * -0.1,
-        scale: mix(0.76, 1, wide),
+        scale: mix(0.76, 1, wide) * (low ? 0.94 : 1),
         // The light comes from the side of the text, so shadows fall away from it.
         lx: side * -4.6,
         cx: side * -0.35 * wide,
@@ -105,12 +105,12 @@ export const SHOTS: Shot[] = [
     room: 1,
     glow: 1,
     pose: (t, view) => {
-      const { wide, free } = view;
+      const { wide, free, low } = view;
       if (free) {
         const { y, scale, width } = fit(view, FAR, { fill: 0.92, most: 0.46 });
         return { ...base, x: ASIDE * width, y, rx: 0.2, ry: 0.05 + t * 0.3, rz: 0.13, scale, cy: 0.1, cz: FAR };
       }
-      return { ...base, y: mix(0.3, 0.02, wide), rx: 0.2, ry: 0.05 + t * 0.3, rz: 0.13, scale: mix(0.92, 1.06, wide), cy: 0.2, cz: mix(9.2, 8.2, wide) };
+      return { ...base, x: low ? 0.55 : 0, y: mix(0.3, 0.02, wide), rx: 0.2, ry: 0.05 + t * 0.3, rz: 0.13, scale: mix(0.92, 1.06, wide), cy: 0.2, cz: mix(9.2, 8.2, wide) };
     },
   },
   {
@@ -155,7 +155,7 @@ export const SHOTS: Shot[] = [
     room: 0.6,
     glow: 2.4,
     pose: (t, view) => {
-      const { wide, free } = view;
+      const { wide, free, low } = view;
       if (free) {
         // The numbers stand on the right. The stack grows, so it gets smaller and stays inside the free space.
         const { y, height, width } = fit(view, FAR);
@@ -163,6 +163,8 @@ export const SHOTS: Shot[] = [
         const lean = 0.14;
         return { ...base, x: -0.24 * width, y, rx: mix(0.3, 0.4, smooth(0, 0.6, t)), ry: t * 0.6, rz: -lean, scale: Math.min((height * 0.9) / long, (width * 0.39) / (CAN.width + long * lean)), cy: 0.2, cz: FAR };
       }
+      // Between the text and the numbers there is only a narrow gap.
+      if (low) return { ...base, x: 0.16, y: -0.12, rx: 0.4, ry: t * 0.6, rz: -0.18, scale: 0.68, cy: 0.3, cz: 8.4 };
       return {
         ...base,
         x: 0.12 * wide,
@@ -197,7 +199,7 @@ export const SHOTS: Shot[] = [
     room: 1,
     glow: 1,
     pose: (t, view) => {
-      const { wide, free } = view;
+      const { wide, free, low } = view;
       // First a look at the lid from above, then back to the front.
       const near = 1 - smooth(0.36, 0.72, t);
       if (free) {
@@ -218,7 +220,7 @@ export const SHOTS: Shot[] = [
       }
       return {
         ...base,
-        x: 0.12 * (1 - wide) * (1 - near),
+        x: 0.12 * (1 - wide) * (1 - near) + (low ? mix(0.2, 0.45, near) : 0),
         y: mix(mix(0.2, -0.32, wide), mix(-0.55, -0.9, wide), near),
         rx: mix(0.1, 0.62, near),
         ry: mix(0, -0.3 + t * 0.7, near),
