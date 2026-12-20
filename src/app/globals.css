@@ -1038,6 +1038,12 @@ html:has(.menu[open]) {
     display: grid;
   }
 
+  /* On the dark end of the page the header takes the colours of the end. */
+  [data-end] .header {
+    --wall-now: #2b0409;
+    color: #ffe6cf;
+  }
+
   .pin {
     /* A little of every chapter shows below the pin when the address bar of a phone hides. */
     overflow: clip visible;
