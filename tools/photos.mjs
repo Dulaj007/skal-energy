@@ -1,7 +1,7 @@
 // Photographs the running site: fallback pictures for browsers without 3D, the picture for
 // link previews and the ones in the README. Needs Chrome and a site that is running.
 //   npm run dev
-//   node tools/photos.mjs http://localhost:3000 [stills] [og] [docs] [film]
+//   node tools/photos.mjs http://localhost:3000 [stills] [og] [docs] [phones] [film]
 import { mkdir } from "node:fs/promises";
 import { chromium } from "playwright-core";
 import sharp from "sharp";
@@ -11,8 +11,8 @@ const doing = (name) => !wanted.length || wanted.includes(name);
 
 const browser = await chromium.launch({ channel: "chrome", args: ["--ignore-gpu-blocklist", "--force_high_performance_gpu", ...(process.platform === "win32" ? ["--use-angle=d3d11"] : [])] });
 
-async function open(width, height, bare, scale = 1) {
-  const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: scale });
+async function open(width, height, bare, options = {}) {
+  const page = await browser.newPage({ viewport: { width, height }, ...options });
   await page.goto(`${url}/?film`);
   await page.waitForFunction(() => window.ready, null, { timeout: 60_000 });
   await page.addStyleTag({ content: `nextjs-portal { display: none } ${bare ? "main, .header, .footer, .dots { opacity: 0 !important }" : ""}` });
@@ -62,6 +62,20 @@ if (doing("docs")) {
   const page = await open(1440, 900, false);
   const pictures = [["hero", 0], ["skin", 0.5], ["lime", 0.5], ["blueberry", 0.5], ["dragon-fruit", 0.5], ["inside", 0.6], ["pack", 0.5], ["open", 1]];
   for (const [chapter, t] of pictures) await (await go(page, chapter, t)).webp({ quality: 82 }).toFile(`docs/${chapter}.webp`);
+  await page.close();
+}
+
+if (doing("phones")) {
+  const [width, height, gap] = [390, 780, 26];
+  const page = await open(width, height, false, { deviceScaleFactor: 1.5, isMobile: true, hasTouch: true });
+  const screens = [];
+  for (const [chapter, t] of [["hero", 0], ["pineapple", 0.5], ["inside", 0.8], ["pack", 0.5]]) screens.push(await (await go(page, chapter, t)).resize(width, height).png().toBuffer());
+  const corners = Buffer.from(`<svg width="${width}" height="${height}"><rect width="100%" height="100%" rx="34"/></svg>`);
+  const cards = await Promise.all(screens.map((screen) => sharp(screen).composite([{ input: corners, blend: "dest-in" }]).png().toBuffer()));
+  await sharp({ create: { width: 4 * width + 3 * gap, height, channels: 4, background: "#0000" } })
+    .composite(cards.map((input, i) => ({ input, left: i * (width + gap), top: 0 })))
+    .webp({ quality: 84 })
+    .toFile("docs/phones.webp");
   await page.close();
 }
 

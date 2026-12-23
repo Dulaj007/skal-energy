@@ -27,6 +27,10 @@ A landing page for an energy drink in six fruit flavours, told as one long scrol
 | ![Six slices of fruit stacked in the shape of a can](docs/inside.webp) | ![Six cans next to each other with buttons to add them](docs/pack.webp) |
 | **See what is inside.** The can becomes a stack of six slices. | **Build a six-pack.** Share it as a link or save it as a picture. It stays in your browser. |
 
+![Four phones: the first screen, pineapple, the stack of slices with its numbers, and the six-pack](docs/phones.webp)
+
+**On a phone** the page has a layout of its own. The can, the fruits and the big names arrange themselves in the space above the text, whatever the size of the screen, and a menu leads to every flavour.
+
 There is also sound, made in the browser and switched off until you ask for it.
 
 ## Run it
@@ -44,7 +48,7 @@ npm run dev            # http://localhost:3000
 | `npm run preview` | Serves `out/` on http://localhost:4000 |
 | `npm run lint`, `npm run typecheck` | ESLint and TypeScript |
 | `npm test` | Unit tests for the pack, the timeline, the peel and the colours |
-| `npm run test:browser` | Uses the built site in your Chrome: keyboard, sharing, phone, no 3D, no JavaScript |
+| `npm run test:browser` | Uses the built site in your Chrome: keyboard, sharing, phones upright and sideways, no 3D, no JavaScript |
 
 Two settings, both optional: `BASE_PATH=/skal-energy` when the site lives in a sub-folder, and `SITE_URL=https://example.com` for link previews. The site is only files, so any web host will do.
 
@@ -60,6 +64,7 @@ src/
   lib/              six-pack, storage, sounds
   stage/            the 3D picture
     timeline.ts     scroll position -> chapter and progress
+    frame.ts        how picture and text share the window
     shots.ts        where can, camera and light are in every chapter
     peel.ts         the spiral cut
     fruits.ts       where fruits fly, and the stack of slices
@@ -76,6 +81,7 @@ A few details that may be interesting:
 - **The peel** ([peel.ts](src/stage/peel.ts)) cuts the wall of the can along a helix. Behind the knife the strip lies on the metal. In front of it the strip is rebuilt for every picture by walking along its length and bending a little with each step, so it can never tear off.
 - **Flesh that glows.** The alpha channel of every cut face says how much light it lets through. Slices light up when the lamp is behind them.
 - **The light** is a spotlight that shines through a moving caustic pattern, like sun through a full glass. The metal mirrors a small photo studio that is painted in the colour of the current wall.
+- **Phones** ([frame.ts](src/stage/frame.ts)). The page measures how much room the text of a chapter leaves, and every pose is calculated from that. The canvas goes on below the address bar, so nothing jumps or stretches when the bar hides.
 - **Everybody gets a page.** Without WebGL or JavaScript there are photographs of the same scenes. With reduced motion nothing moves by itself. All texts are ordinary HTML and all controls work with the keyboard.
 - **It stays fast.** Flavours load one after the other behind the first picture, shaders are warmed up before they are needed, and slow devices get fewer pixels instead of fewer frames.
 
