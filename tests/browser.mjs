@@ -175,6 +175,18 @@ describe("the site", { timeout: 600_000 }, () => {
       await close();
     });
 
+  it("turns the front of the can to people who arrive through a link", async () => {
+    const { page, stage, close } = await visit({ path: "?film", viewport: { width: 1300, height: 1200 }, reducedMotion: "reduce" });
+    await stage("on");
+    await page.waitForFunction(() => window.stage);
+    // A glide ends a hair above the chapter, which is where the can used to look away. One pixel of 1200 is as close.
+    await page.evaluate(() => scrollTo({ top: document.getElementById("lime").getBoundingClientRect().top + scrollY - 1, behavior: "instant" }));
+    await page.waitForFunction(() => window.stage.moment.cursor > 3.999);
+    const turned = await page.evaluate(() => (window.stage.can.group.rotation.y * 180) / Math.PI);
+    assert.ok(Math.abs(turned - 360 * Math.round(turned / 360)) < 30, `turned by ${turned} degrees`);
+    await close();
+  });
+
   it("shows photographs where 3D is not available", async () => {
     const plain = await chromium.launch({ channel: "chrome", args: ["--disable-3d-apis"] });
     try {
