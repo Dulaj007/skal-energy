@@ -1020,6 +1020,33 @@ html:has(.menu[open]) {
     height: 28px;
     border-radius: 4px;
   }
+
+  /* One line, also with all three buttons of a full pack. */
+  .tray {
+    flex-wrap: nowrap;
+    gap: 12px;
+  }
+
+  .state {
+    min-width: 0;
+    flex: 0 1 11rem;
+    font-size: 0.86rem;
+    line-height: 1.2;
+  }
+
+  .actions {
+    gap: 6px;
+  }
+
+  .actions .button {
+    padding: 8px 14px;
+    font-size: 0.86rem;
+    white-space: nowrap;
+  }
+
+  .actions .button.bare {
+    padding-inline: 6px;
+  }
 }
 
 /*
