@@ -22,15 +22,19 @@ export const metadata: Metadata = {
   title,
   description,
   alternates: { canonical: `${base}/` },
-  openGraph: { title, description, url: `${base}/`, siteName: "Skal", type: "website" },
-  twitter: { card: "summary_large_image", title, description },
+  openGraph: { title, description, url: `${base}/`, siteName: "Skal", type: "website", images: [{ url: `${base}/og.jpg`, width: 1200, height: 630, alt: "An orange Skal can between slices of blood orange" }] },
+  twitter: { card: "summary_large_image", title, description, images: [`${base}/og.jpg`] },
 };
 
 export const viewport: Viewport = { themeColor: "#8a0f1f", viewportFit: "cover" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${display.variable} ${text.variable}`}>
+    <html lang="en" className={`${display.variable} ${text.variable}`} suppressHydrationWarning>
+      <head>
+        {/* Runs before the first paint, so that only visitors without JavaScript get the still pictures. */}
+        <script dangerouslySetInnerHTML={{ __html: 'document.documentElement.dataset.stage="loading"' }} />
+      </head>
       <body>
         <a className="skip" href="#flavours">
           Skip to the flavours
