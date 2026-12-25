@@ -567,6 +567,129 @@ main,
   color: var(--rind);
 }
 
+/* ---------------------------------------------------------------- six-pack */
+
+.pack .pin {
+  align-items: center;
+  justify-content: space-between;
+  text-align: center;
+  padding-top: clamp(76px, 10.5vh, 118px);
+  padding-bottom: clamp(12px, 2.6vh, 30px);
+}
+
+.pack h2 {
+  font-size: clamp(1.7rem, 1rem + 2.1vw, 3rem);
+}
+
+.builder {
+  width: 100%;
+}
+
+.shelf {
+  list-style: none;
+  padding: 0;
+}
+
+.shelf-place {
+  position: absolute;
+  left: calc(var(--x) - var(--w) / 2);
+  top: calc(var(--y) - var(--h) / 2);
+  width: var(--w);
+  height: var(--h);
+}
+
+.shelf-can {
+  position: absolute;
+  inset: 0;
+  border-radius: 24px;
+}
+
+.shelf-name {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 0.4vh);
+  font-weight: 700;
+  font-size: 0.98rem;
+}
+
+.stepper {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 0.4vh + 1.6rem);
+  margin-left: -58px;
+  width: 116px;
+  display: grid;
+  grid-template-columns: 40px 1fr 40px;
+  align-items: center;
+}
+
+.stepper button {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--rind);
+  color: var(--on-rind);
+  font-weight: 700;
+  font-size: 1.2rem;
+  line-height: 1;
+  transition: transform 0.3s var(--ease), opacity 0.3s;
+}
+
+.stepper button:hover:enabled {
+  transform: scale(1.1);
+}
+
+.stepper button:disabled {
+  opacity: 0.28;
+  cursor: default;
+}
+
+.stepper output {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.tray {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px 26px;
+}
+
+.slots {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  gap: 7px;
+}
+
+.slot {
+  width: 24px;
+  height: 46px;
+  border-radius: 7px;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--ink) 45%, transparent);
+  transition: background 0.3s;
+}
+
+.slot.taken {
+  background: linear-gradient(#e9e9e9 0 4px, var(--rind) 4px calc(100% - 3px), #cfcfcf calc(100% - 3px));
+  box-shadow: none;
+  animation: pop 0.45s var(--ease);
+}
+
+.state {
+  min-width: 12rem;
+  text-align: left;
+  font-weight: 600;
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+}
+
 /* ---------------------------------------------------------------- the end */
 
 .open {
