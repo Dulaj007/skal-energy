@@ -32,6 +32,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={`${display.variable} ${text.variable}`}>
       <body>
+        <a className="skip" href="#flavours">
+          Skip to the flavours
+        </a>
         {children}
       </body>
     </html>
