@@ -1,11 +1,239 @@
+/* Colours come from the chapters: --wall behind, --ink for text, --rind for buttons. */
 :root {
   --wall: #8a0f1f;
   --ink: #ffe6cf;
+  --rind: #ff6a1f;
+  --on-rind: #2b0409;
+  --ring: 0;
+  --edge: clamp(20px, 4.2vw, 72px);
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+}
+
+html {
+  background: var(--wall);
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
-  margin: 0;
-  background: var(--wall);
   color: var(--ink);
-  font-family: sans-serif;
+  font: 500 clamp(1.02rem, 0.95rem + 0.3vw, 1.22rem) / 1.42 var(--text);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+
+h1,
+h2 {
+  font-family: var(--display);
+  font-weight: 860;
+  font-stretch: 104%;
+  letter-spacing: -0.015em;
+  line-height: 0.93;
+  text-wrap: balance;
+}
+
+h1 {
+  font-size: clamp(2.6rem, 1.2rem + 3.9vw, 4.7rem);
+}
+
+h2 {
+  font-size: clamp(2.35rem, 1.2rem + 3.7vw, 4.5rem);
+}
+
+p {
+  text-wrap: pretty;
+}
+
+a {
+  color: inherit;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.skip {
+  position: fixed;
+  left: 12px;
+  top: -80px;
+  z-index: 40;
+  padding: 12px 18px;
+  background: var(--on-rind);
+  color: var(--rind);
+  border-radius: 8px;
+}
+
+.skip:focus {
+  top: 12px;
+}
+
+/* ---------------------------------------------------------------- logo, header */
+
+.logo {
+  font-family: var(--display);
+  font-weight: 900;
+  font-stretch: 150%;
+  line-height: 1;
+  letter-spacing: 0;
+  display: inline-block;
+}
+
+.logo-a {
+  position: relative;
+  display: inline-block;
+}
+
+.logo-ring {
+  position: absolute;
+  left: 50%;
+  bottom: 0.84em;
+  width: 0.36em;
+  height: 0.36em;
+  transform: translateX(-50%) rotate(-90deg);
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 5.4;
+}
+
+.logo-ring circle:first-child {
+  opacity: 0.26;
+}
+
+.logo-ring-done {
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc(1 - var(--ring));
+}
+
+.header {
+  position: fixed;
+  z-index: 20;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: clamp(14px, 2.4vw, 34px);
+  padding: 22px var(--edge) 14px;
+  transition: color 0.45s;
+  pointer-events: none;
+}
+
+.header > * {
+  pointer-events: auto;
+}
+
+.header-logo {
+  margin-right: auto;
+  font-size: 1.55rem;
+  text-decoration: none;
+}
+
+.header nav {
+  display: flex;
+  gap: clamp(14px, 2.4vw, 34px);
+}
+
+.header nav a {
+  text-decoration: none;
+  font-weight: 600;
+  padding: 10px 0;
+  background: linear-gradient(currentColor, currentColor) 0 calc(100% - 8px) / 0 2px no-repeat;
+  transition: background-size 0.35s var(--ease);
+}
+
+.header nav a:hover,
+.header nav a:focus-visible {
+  background-size: 100% 2px;
+}
+
+.count {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+}
+
+.sound {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 2px solid currentColor;
+  display: grid;
+  place-items: center;
+}
+
+.bars {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  height: 16px;
+}
+
+.bars i {
+  width: 3px;
+  height: 16px;
+  border-radius: 2px;
+  background: currentColor;
+  transform: scaleY(0.2);
+  transition: transform 0.3s;
+}
+
+.sound[aria-pressed="true"] .bars i {
+  transform: scaleY(0.8);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sound[aria-pressed="true"] .bars i {
+    animation: bars 0.9s infinite alternate ease-in-out;
+  }
+
+  .bars i:nth-child(2) {
+    animation-delay: -0.5s !important;
+  }
+
+  .bars i:nth-child(3) {
+    animation-delay: -0.2s !important;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+@keyframes bars {
+  from {
+    transform: scaleY(0.25);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
 }

@@ -1,13 +1,39 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import localFont from "next/font/local";
 import type { ReactNode } from "react";
 import "./globals.css";
 
-export const metadata: Metadata = { title: "Skal. Energy with the peel on." };
+const display = localFont({
+  src: "../fonts/Anybody.woff2",
+  weight: "100 900",
+  variable: "--display",
+  declarations: [{ prop: "font-stretch", value: "50% 150%" }],
+  fallback: ["Arial Black", "sans-serif"],
+});
+const text = localFont({ src: "../fonts/FamiljenGrotesk.woff2", weight: "400 700", variable: "--text", fallback: ["Helvetica Neue", "Arial", "sans-serif"] });
+
+const site = process.env.SITE_URL ?? "http://localhost:3000";
+const base = process.env.BASE_PATH ?? "";
+const title = "Skal. Energy with the peel on.";
+const description = "An energy drink in six fruit flavours, in cans that wear the skin of their fruit. A concept brand and a scroll film in 3D.";
+
+export const metadata: Metadata = {
+  metadataBase: new URL(site),
+  title,
+  description,
+  alternates: { canonical: `${base}/` },
+  openGraph: { title, description, url: `${base}/`, siteName: "Skal", type: "website" },
+  twitter: { card: "summary_large_image", title, description },
+};
+
+export const viewport: Viewport = { themeColor: "#8a0f1f", viewportFit: "cover" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
-      <body>{children}</body>
+    <html lang="en" className={`${display.variable} ${text.variable}`}>
+      <body>
+        {children}
+      </body>
     </html>
   );
 }
