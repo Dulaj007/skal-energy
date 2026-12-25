@@ -1,4 +1,4 @@
-import { Color, Group, InstancedMesh, type Material, Matrix4, Mesh, NoToneMapping, PCFShadowMap, PerspectiveCamera, Quaternion, Scene, SphereGeometry, TorusGeometry, Vector2, Vector3, WebGLRenderer } from "three";
+import { Color, Group, InstancedMesh, type Material, Matrix4, Mesh, NoToneMapping, type Object3D, PCFShadowMap, PerspectiveCamera, Quaternion, Scene, SphereGeometry, TorusGeometry, Vector2, Vector3, WebGLRenderer } from "three";
 import { FLAVOUR_IDS, FLAVOURS, type FlavourId, type World } from "@/content";
 import { Assets } from "./assets";
 import { Can, CAN_MIDDLE, canMetal, Peel } from "./can";
@@ -123,7 +123,7 @@ export class Stage {
     if (!this.alive) return;
     this.resize();
     this.update(0);
-    await this.renderer.compileAsync(this.scene, this.camera);
+    await this.warm(this.can.group, this.peel.group, this.ring, this.spray, ...[...this.sets.values()].map((set) => set.group));
     if (!this.alive) return;
     this.last = performance.now();
     this.frame = requestAnimationFrame(this.tick);
@@ -131,9 +131,13 @@ export class Stage {
   }
 
   private async rest(metal: ReturnType<typeof canMetal>) {
-    for (let i = 1; i < FLAVOUR_IDS.length && this.alive; i++) await this.addSet(i);
+    for (let i = 1; i < FLAVOUR_IDS.length && this.alive; i++) {
+      await this.addSet(i);
+      await this.warm(this.sets.get(i)?.group);
+    }
     if (!this.alive) return;
     await this.stack.load(FLAVOUR_IDS, this.assets, this.leaf);
+    await this.warm(this.stack.group);
     for (const id of FLAVOUR_IDS) {
       if (!this.alive) return;
       const can = new Can(this.assets, metal);
@@ -141,8 +145,29 @@ export class Stage {
       can.group.visible = false;
       this.scene.add(can.group);
       this.row.push(can);
+      await this.warm(can.group);
     }
-    await this.renderer.compileAsync(this.scene, this.camera);
+  }
+
+  /**
+   * Compiles the shaders of new things and draws them once out of sight. Otherwise the
+   * browser does that work in the moment they first appear, in the middle of a transition.
+   */
+  private async warm(...things: (Object3D | undefined)[]) {
+    if (!this.alive) return;
+    await this.post.compile(this.scene, this.camera);
+    if (!this.alive) return;
+    const undo: (() => void)[] = [];
+    for (const thing of things) {
+      thing?.traverse((part) => {
+        const { visible, frustumCulled } = part;
+        undo.push(() => Object.assign(part, { visible, frustumCulled }));
+        part.visible = true;
+        part.frustumCulled = false;
+      });
+    }
+    this.post.rehearse(this.scene, this.camera);
+    undo.forEach((back) => back());
   }
 
   private async addSet(index: number) {

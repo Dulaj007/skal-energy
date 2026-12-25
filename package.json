@@ -11,6 +11,7 @@
     "lint": "eslint .",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
+    "test:browser": "node --test tests/browser.mjs",
     "assets": "node tools/pack.mjs"
   },
   "dependencies": {

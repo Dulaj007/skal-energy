@@ -92,6 +92,21 @@ export class Post {
     this.renderer.render(this.scene, this.camera);
   }
 
+  /** Prepares shaders for the picture they are drawn into. For the canvas they would be different ones. */
+  compile(scene: Scene, camera: Camera) {
+    this.renderer.setRenderTarget(this.main);
+    const ready = this.renderer.compileAsync(scene, camera);
+    this.renderer.setRenderTarget(null);
+    return ready;
+  }
+
+  /** Draws the scene once without showing it, so that shapes and shadows are on the graphics card. */
+  rehearse(scene: Scene, camera: Camera) {
+    this.renderer.setRenderTarget(this.main);
+    this.renderer.render(scene, camera);
+    this.renderer.setRenderTarget(null);
+  }
+
   render(scene: Scene, camera: Camera, time: number) {
     const { renderer, down, up, finish, downs, ups } = this;
     renderer.setRenderTarget(this.main);

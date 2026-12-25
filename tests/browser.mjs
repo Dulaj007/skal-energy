@@ -1,0 +1,154 @@
+// Uses the finished site in a real Chrome, the way a visitor does.
+//   npm run build && npm run test:browser
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { stat } from "node:fs/promises";
+import { after, before, describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
+import { chromium } from "playwright-core";
+
+const base = process.env.BASE_PATH ?? "";
+const port = 4173;
+const site = `http://localhost:${port}${base}/`;
+const software = Boolean(process.env.CI);
+
+let server;
+let browser;
+
+before(async () => {
+  server = spawn(process.execPath, [fileURLToPath(new URL("../scripts/serve.mjs", import.meta.url))], { env: { ...process.env, PORT: String(port) }, stdio: ["ignore", "pipe", "inherit"] });
+  await new Promise((resolve, reject) => {
+    server.stdout.once("data", resolve);
+    server.once("exit", () => reject(new Error("The preview server did not start")));
+  });
+  // The machines of the pipeline have no graphics card.
+  browser = await chromium.launch({ channel: "chrome", args: software ? ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] : ["--ignore-gpu-blocklist"] });
+});
+
+after(async () => {
+  await browser?.close();
+  server?.kill();
+});
+
+/** Opens the site and collects everything that goes wrong on the way. */
+async function visit({ path = "", from = browser, ...options } = {}) {
+  const context = await from.newContext({ viewport: { width: 900, height: 600 }, permissions: ["clipboard-read", "clipboard-write"], ...options });
+  const page = await context.newPage();
+  page.setDefaultTimeout(60_000);
+  const problems = [];
+  const files = [];
+  page.on("pageerror", (error) => problems.push(error.message));
+  page.on("console", (message) => message.type() === "error" && problems.push(message.text()));
+  page.on("response", (response) => {
+    files.push(new URL(response.url()).pathname);
+    if (response.status() >= 400) problems.push(`${response.status()} ${response.url()}`);
+  });
+  await page.goto(site + path);
+  const stage = (state) => page.waitForFunction((state) => document.documentElement.dataset.stage === state, state, { timeout: 120_000 });
+  return { page, problems, files, stage, close: () => context.close() };
+}
+
+const count = (page) => page.locator(".header .count").innerText();
+const isStill = (file) => /\/media\/(hero|skin|lime|inside|open|can-lime)\./.test(file);
+
+describe("the site", { timeout: 600_000 }, () => {
+  let link = "";
+
+  it("shows the 3D picture and lets people build a pack", async () => {
+    const { page, problems, files, stage, close } = await visit();
+    await stage("on");
+    assert.equal(await count(page), "0/6");
+    assert.equal(files.some(isStill), false, "still pictures are only for browsers without 3D");
+
+    // With the keyboard, from a chapter further down.
+    await page.locator("#lime button").focus();
+    await page.keyboard.press("Enter");
+    assert.equal(await count(page), "1/6");
+
+    await page.locator('.header a[href="#pack"]').click();
+    await page.waitForFunction(() => Math.abs(document.querySelector("#pack").getBoundingClientRect().top) < 4);
+    await page.getByRole("button", { name: "Add one Pineapple" }).click();
+    await page.getByRole("button", { name: "Add Dragon fruit" }).click();
+    assert.equal(await count(page), "3/6");
+    await page.getByRole("button", { name: "Take out one Lime" }).click();
+    assert.equal(await count(page), "2/6");
+    await page.getByRole("button", { name: "Surprise me" }).click();
+    assert.equal(await count(page), "6/6");
+    assert.equal(await page.getByRole("button", { name: "Add one Blueberry" }).isDisabled(), true);
+
+    await page.getByRole("button", { name: "Share my pack" }).click();
+    await page.getByText("Link copied").waitFor();
+    link = await page.evaluate(() => navigator.clipboard.readText());
+    assert.match(link, /\?pack=ad[oalbpd]{4}#pack$/);
+
+    const download = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Save a picture" }).click({ timeout: 60_000 });
+    const picture = await download;
+    assert.equal(picture.suggestedFilename(), "my-skal-six-pack.png");
+    assert.ok((await stat(await picture.path())).size > 40_000, "the picture is not empty");
+
+    await page.reload();
+    assert.equal(await count(page), "6/6", "the pack is still there after a reload");
+    assert.deepEqual(problems, []);
+    await close();
+  });
+
+  it("opens a shared pack", async () => {
+    const { page, problems, close } = await visit({ path: new URL(link).search + "#pack" });
+    await page.waitForFunction(() => document.querySelector(".header .count").textContent === "6/6");
+    assert.deepEqual(problems, []);
+    await close();
+  });
+
+  it("answers questions at the end of the page", async () => {
+    const { page, close } = await visit();
+    const question = page.getByText("Can I buy it?");
+    await question.click();
+    assert.equal(await page.getByText("Skal is a concept brand and this website is a design study").isVisible(), true);
+    await close();
+  });
+
+  it("works on a phone and for people who want less motion", async () => {
+    const { page, problems, stage, close } = await visit({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true, reducedMotion: "reduce" });
+    await stage("on");
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, "nothing sticks out to the side");
+    await page.locator("#pack").scrollIntoViewIfNeeded();
+    await page.getByRole("button", { name: "Add one Blueberry" }).tap();
+    assert.equal(await count(page), "1/6");
+    assert.deepEqual(problems, []);
+    await close();
+  });
+
+  it("shows photographs where 3D is not available", async () => {
+    const plain = await chromium.launch({ channel: "chrome", args: ["--disable-3d-apis"] });
+    try {
+      const { page, files, stage, close } = await visit({ from: plain });
+      await stage("off");
+      await page.waitForFunction(() => getComputedStyle(document.querySelector(".hero .pin")).backgroundImage.includes("url("));
+      await page.locator("#lime").scrollIntoViewIfNeeded();
+      await page.locator("#lime button").click();
+      await page.getByRole("button", { name: "Add Pineapple" }).click();
+      assert.equal(await count(page), "2/6");
+      assert.ok(files.some(isStill));
+      await close();
+    } finally {
+      await plain.close();
+    }
+  });
+
+  it("can be read without JavaScript", async () => {
+    const { page, files, close } = await visit({ javaScriptEnabled: false });
+    for (const name of ["Energy with the peel on", "Blood orange", "Dragon fruit", "Under the last peel there is only fruit"]) assert.equal(await page.getByRole("heading", { name }).isVisible(), true, name);
+    assert.equal(await page.locator("button:visible:not(.shelf-can)").count(), 0, "buttons without a function are hidden");
+    assert.ok(files.some(isStill));
+    await close();
+  });
+
+  it("has a page for wrong addresses", async () => {
+    const { page, close } = await visit({ path: "nothing-here" });
+    await page.getByRole("heading", { name: "Somebody peeled this page off" }).waitFor();
+    await page.getByRole("link", { name: "Back to the cans" }).click();
+    await page.getByRole("heading", { name: "Energy with the peel on" }).waitFor();
+    await close();
+  });
+});

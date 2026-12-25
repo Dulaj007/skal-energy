@@ -89,7 +89,7 @@ export const FLAVOURS: Record<FlavourId, Flavour> = {
     id: "dragon-fruit",
     swedish: "Drakfrukt",
     english: "Dragon fruit",
-    rind: "#e2186a",
+    rind: "#cf1260",
     onRind: "#fff2f6",
     line: "Looks dangerous. Is a cactus.",
     note: "The quiet one behind the loudest skin of all: cool, light, somewhere between kiwi and pear.",
