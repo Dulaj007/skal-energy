@@ -1,0 +1,11 @@
+:root {
+  --wall: #8a0f1f;
+  --ink: #ffe6cf;
+}
+
+body {
+  margin: 0;
+  background: var(--wall);
+  color: var(--ink);
+  font-family: sans-serif;
+}
