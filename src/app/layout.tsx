@@ -15,18 +15,40 @@ const text = localFont({ src: "../fonts/FamiljenGrotesk.woff2", weight: "400 700
 const site = process.env.SITE_URL ?? "http://localhost:3000";
 const base = process.env.BASE_PATH ?? "";
 const title = "Skal. Energy with the peel on.";
+const author = { name: "Dulaj", url: "https://github.com/Dulaj007" };
+const alt = "An orange Skal can between slices of blood orange";
 const description = "An energy drink in six fruit flavours, in cans that wear the skin of their fruit. A concept brand and a scroll film in 3D.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(site),
   title,
   description,
+  applicationName: "Skal",
+  authors: [author],
+  creator: author.name,
   alternates: { canonical: `${base}/` },
-  openGraph: { title, description, url: `${base}/`, siteName: "Skal", type: "website", images: [{ url: `${base}/og.jpg`, width: 1200, height: 630, alt: "An orange Skal can between slices of blood orange" }] },
-  twitter: { card: "summary_large_image", title, description, images: [`${base}/og.jpg`] },
+  openGraph: { title, description, url: `${base}/`, siteName: "Skal", type: "website", locale: "en_GB", images: [{ url: `${base}/og.jpg`, width: 1200, height: 630, type: "image/jpeg", alt }] },
+  twitter: { card: "summary_large_image", title, description, images: [{ url: `${base}/og.jpg`, alt }] },
+  robots: { index: true, follow: true, "max-image-preview": "large" },
+  appleWebApp: { title: "Skal" },
+  // Six flavours and 250 ml look like telephone numbers to some phones.
+  formatDetection: { telephone: false },
 };
 
-export const viewport: Viewport = { themeColor: "#8a0f1f", viewportFit: "cover" };
+/** The same for search engines. There is no price and no shop in it, because nobody can buy Skal. */
+const facts = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: "Skal",
+  alternateName: "Skål",
+  url: `${site}${base}/`,
+  description,
+  inLanguage: "en",
+  image: `${site}${base}/og.jpg`,
+  author: { "@type": "Person", ...author },
+};
+
+export const viewport: Viewport = { themeColor: "#8a0f1f", colorScheme: "only light", viewportFit: "cover" };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
@@ -40,6 +62,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           Skip to the flavours
         </a>
         {children}
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(facts) }} />
       </body>
     </html>
   );
