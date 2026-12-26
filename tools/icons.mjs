@@ -1,9 +1,9 @@
-// Makes the icons for browsers, phones and home screens from src/app/icon.svg.
+// Makes the icons for browsers, phones and home screens from public/icon.svg.
 //   node tools/icons.mjs
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import sharp from "sharp";
 
-const source = await readFile("src/app/icon.svg", "utf8");
+const source = await readFile("public/icon.svg", "utf8");
 /** Home screens cut their own corners, so these icons are full squares. */
 const square = source.replace(/ rx="\d+"/, "");
 /** Android may cut a circle out of the middle: everything important stays inside 80 %. */
@@ -31,8 +31,8 @@ async function ico(sizes) {
 }
 
 await mkdir("public/icons", { recursive: true });
-await writeFile("src/app/favicon.ico", await ico([16, 32, 48]));
-await png(square, 180).toFile("src/app/apple-icon.png");
+await writeFile("public/favicon.ico", await ico([16, 32, 48]));
+await png(square, 180).toFile("public/icons/apple.png");
 await png(source, 192).toFile("public/icons/192.png");
 await png(source, 512).toFile("public/icons/512.png");
 const inside = await png(square, 410).toBuffer();

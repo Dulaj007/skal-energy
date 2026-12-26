@@ -26,6 +26,14 @@ export const metadata: Metadata = {
   applicationName: "Skal",
   authors: [author],
   creator: author.name,
+  // Listed here and not as files in this folder, because Next.js leaves the favicon out when the site lives in a sub-folder.
+  icons: {
+    icon: [
+      { url: `${base}/favicon.ico`, sizes: "48x48", type: "image/x-icon" },
+      { url: `${base}/icon.svg`, sizes: "any", type: "image/svg+xml" },
+    ],
+    apple: { url: `${base}/icons/apple.png`, sizes: "180x180", type: "image/png" },
+  },
   alternates: { canonical: `${base}/` },
   openGraph: { title, description, url: `${base}/`, siteName: "Skal", type: "website", locale: "en_GB", images: [{ url: `${base}/og.jpg`, width: 1200, height: 630, type: "image/jpeg", alt }] },
   twitter: { card: "summary_large_image", title, description, images: [{ url: `${base}/og.jpg`, alt }] },
