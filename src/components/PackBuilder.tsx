@@ -61,7 +61,7 @@ export function PackBuilder() {
         {flavours.map(({ id, english, rind, onRind }, i) => {
           const count = countOf(pack, id);
           return (
-            <li key={id} className="shelf-place" style={{ "--rind": rind, "--on-rind": onRind } as CSSProperties} onPointerEnter={() => stage?.highlight(i)} onPointerLeave={() => stage?.highlight(-1)}>
+            <li key={id} className="shelf-place" data-fruit={id} style={{ "--rind": rind, "--on-rind": onRind } as CSSProperties} onPointerEnter={() => stage?.highlight(i)} onPointerLeave={() => stage?.highlight(-1)}>
               <button type="button" className="shelf-can" onClick={() => add(id)} onFocus={(event) => event.currentTarget.matches(":focus-visible") && stage?.highlight(i)} onBlur={() => stage?.highlight(-1)} aria-label={`Add ${english}`} />
               <span className="shelf-name">{english}</span>
               <span className="stepper">
@@ -82,7 +82,7 @@ export function PackBuilder() {
           {Array.from({ length: PACK_SIZE }, (_, i) => {
             const id = pack[i];
             return (
-              <li key={i} className={id ? "slot taken" : "slot"} style={id && ({ "--rind": FLAVOURS[id].rind } as CSSProperties)}>
+              <li key={i} className={id ? "slot taken" : "slot"} data-fruit={id} style={id && ({ "--rind": FLAVOURS[id].rind } as CSSProperties)}>
                 <span className="sr-only">{id ? nameOf(id) : "empty"}</span>
               </li>
             );

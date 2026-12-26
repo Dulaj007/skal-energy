@@ -31,6 +31,10 @@ A landing page for an energy drink in six fruit flavours, told as one long scrol
 
 **On a phone** the page has a layout of its own. The can, the fruits and the big names arrange themselves in the space above the text, whatever the size of the screen, and a menu leads to every flavour.
 
+**With a mouse** you hold a slice of the fruit you are looking at. It rolls with your hand, drips when you are fast, squirts when you click, and puts a ring around everything that can be clicked.
+
+![The pointer: a slice of blood orange, juice from a slice of lime, and a ring over a can and over a button](docs/pointer.webp)
+
 There is also sound, made in the browser and switched off until you ask for it.
 
 ## Run it
@@ -48,7 +52,7 @@ npm run dev            # http://localhost:3000
 | `npm run preview` | Serves `out/` on http://localhost:4000 |
 | `npm run lint`, `npm run typecheck` | ESLint and TypeScript |
 | `npm test` | Unit tests for the pack, the timeline, the peel and the colours |
-| `npm run test:browser` | Uses the built site in your Chrome: keyboard, sharing, phones upright and sideways, no 3D, no JavaScript |
+| `npm run test:browser` | Uses the built site in your Chrome: keyboard, mouse, sharing, phones upright and sideways, no 3D, no JavaScript |
 
 Two settings, both optional: `BASE_PATH=/skal-energy` when the site lives in a sub-folder, and `SITE_URL=https://example.com` for link previews. The site is only files, so any web host will do.
 
@@ -60,7 +64,7 @@ Next.js 16 and React 19 for the page, three.js for the picture, plain CSS. No an
 src/
   content.ts        texts and colours of the six flavours
   app/              page, styles, fallback pictures
-  components/       header, chapters, six-pack builder
+  components/       header, chapters, six-pack builder, pointer
   lib/              six-pack, storage, sounds
   stage/            the 3D picture
     timeline.ts     scroll position -> chapter and progress
@@ -72,7 +76,7 @@ src/
     light.ts        key light, studio reflections, soft shadows
     post.ts         glow and colour finish
     stage.ts        brings everything together, once per frame
-tools/              the code that makes textures, letters and models
+tools/              the code that makes textures, letters, models and icons
 ```
 
 A few details that may be interesting:

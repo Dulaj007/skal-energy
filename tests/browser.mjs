@@ -204,6 +204,38 @@ describe("the site", { timeout: 600_000 }, () => {
     }
   });
 
+  it("gives people with a mouse a slice of fruit instead of the arrow", async () => {
+    // Without the 3D picture, because software that draws it is so slow that the arrow stays.
+    const plain = await chromium.launch({ channel: "chrome", args: ["--disable-3d-apis"] });
+    try {
+      const { page, problems, stage } = await visit({ from: plain, viewport: { width: 1200, height: 760 } });
+      await stage("off");
+      const held = () => page.evaluate(() => document.documentElement.hasAttribute("data-pointer"));
+      const fruit = () => page.evaluate(() => Number(document.querySelector(".pointer").style.getPropertyValue("--fruit")));
+      assert.equal(await held(), false, "the arrow stays until the mouse moves");
+      await page.mouse.move(500, 200);
+      await page.mouse.move(520, 220);
+      assert.equal(await held(), true);
+      assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector("h1")).cursor), "none");
+      const { x, y } = await page.evaluate(() => document.querySelector(".pointer-hand").getBoundingClientRect());
+      assert.deepEqual([x, y], [520, 220], "the middle of the slice is where people click");
+      assert.equal(await fruit(), 0);
+
+      await page.locator("#lime button").hover();
+      assert.equal(await page.locator(".pointer[data-over]").count(), 1, "a ring shows what can be clicked");
+      await page.locator(".shelf-place").nth(3).hover();
+      assert.equal(await fruit(), 3, "it is the fruit of the can under it");
+      assert.deepEqual(problems, []);
+
+      const touch = await visit({ from: plain, ...phone(390, 780) });
+      await touch.stage("off");
+      await touch.page.touchscreen.tap(200, 300);
+      assert.equal(await touch.page.evaluate(() => document.documentElement.hasAttribute("data-pointer")), false);
+    } finally {
+      await plain.close();
+    }
+  });
+
   it("can be read without JavaScript", async () => {
     const { page, files, close } = await visit({ javaScriptEnabled: false });
     for (const name of ["Energy with the peel on", "Blood orange", "Dragon fruit", "Under the last peel there is only fruit"]) assert.equal(await page.getByRole("heading", { name }).isVisible(), true, name);
