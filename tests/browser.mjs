@@ -236,6 +236,24 @@ describe("the site", { timeout: 600_000 }, () => {
     }
   });
 
+  it("has an icon for every browser and home screen", async () => {
+    const { page, problems, close } = await visit({ javaScriptEnabled: false });
+    const links = await page.locator('link[rel="icon"], link[rel="apple-touch-icon"], link[rel="manifest"]').evaluateAll((all) => all.map(({ rel, href }) => ({ rel, href })));
+    assert.deepEqual(links.map(({ rel }) => rel).sort(), ["apple-touch-icon", "icon", "icon", "manifest"]);
+    for (const { href } of links) assert.equal((await fetch(href)).status, 200, href);
+
+    const { href } = links.find(({ rel }) => rel === "manifest");
+    const manifest = await (await fetch(href)).json();
+    assert.equal((await fetch(new URL(manifest.start_url, href))).status, 200);
+    for (const { src, sizes } of manifest.icons) {
+      const file = Buffer.from(await (await fetch(new URL(src, href))).arrayBuffer());
+      // Width and height stand at the start of every PNG file.
+      assert.equal(`${file.readUInt32BE(16)}x${file.readUInt32BE(20)}`, sizes, src);
+    }
+    assert.deepEqual(problems, []);
+    await close();
+  });
+
   it("can be read without JavaScript", async () => {
     const { page, files, close } = await visit({ javaScriptEnabled: false });
     for (const name of ["Energy with the peel on", "Blood orange", "Dragon fruit", "Under the last peel there is only fruit"]) assert.equal(await page.getByRole("heading", { name }).isVisible(), true, name);
