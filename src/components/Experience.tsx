@@ -6,6 +6,7 @@ import { sound } from "@/lib/sound";
 import { type Frame, LOW, STACKED } from "@/stage/frame";
 import type { Stage } from "@/stage/stage";
 import { Logo } from "./Logo";
+import { Pointer } from "./Pointer";
 import { StageContext } from "./StageContext";
 
 type State = "loading" | "on" | "off";
@@ -184,6 +185,7 @@ export function Experience({ children }: { children: ReactNode }) {
   }, [state]);
 
   const flavour = chapter - 2;
+  const last = FLAVOUR_IDS.length - 1;
   return (
     <StageContext.Provider value={stage}>
       <canvas ref={canvas} className="stage" aria-hidden="true" />
@@ -196,11 +198,12 @@ export function Experience({ children }: { children: ReactNode }) {
       {children}
       <nav className="dots" aria-label="Flavours" data-shown={flavour >= 0 && flavour < FLAVOUR_IDS.length}>
         {FLAVOUR_IDS.map((id, i) => (
-          <a key={id} href={`#${id}`} aria-current={flavour === i || undefined} style={{ "--rind": FLAVOURS[id].rind } as CSSProperties}>
+          <a key={id} href={`#${id}`} data-fruit={id} aria-current={flavour === i || undefined} style={{ "--rind": FLAVOURS[id].rind } as CSSProperties}>
             <span>{FLAVOURS[id].english}</span>
           </a>
         ))}
       </nav>
+      <Pointer fruit={FLAVOUR_IDS[flavour > last ? 0 : Math.max(0, flavour)]} />
     </StageContext.Provider>
   );
 }
