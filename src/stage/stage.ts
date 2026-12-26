@@ -421,7 +421,7 @@ export class Stage {
       peel.group.scale.setScalar(pose.scale);
       peel.group.children.forEach((child) => (child.position.y = -CAN_MIDDLE));
       void this.assets.flavour(now).then((t) => peel.label.wear(t));
-    } else if (changes && from >= FIRST_FLAVOUR && to <= INSIDE) {
+    } else if (changes && from >= FIRST_FLAVOUR && to <= INSIDE && g < 0.5) {
       spin = mix(pose.ry, peel.shape(0, 0) - TAU, smooth(0, 0.12, g));
     }
     const skin = peeling && !toStack ? next : changes && g >= 0.999 && !toStack ? next : now;
