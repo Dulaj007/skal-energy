@@ -3,7 +3,7 @@
 import { type CSSProperties, type ReactNode, useEffect, useRef, useState } from "react";
 import { FLAVOUR_IDS, FLAVOURS } from "@/content";
 import { sound } from "@/lib/sound";
-import { type Frame, STACKED } from "@/stage/frame";
+import { type Frame, LOW, STACKED } from "@/stage/frame";
 import type { Stage } from "@/stage/stage";
 import { Logo } from "./Logo";
 import { StageContext } from "./StageContext";
@@ -83,6 +83,7 @@ export function Experience({ children }: { children: ReactNode }) {
       const pins = sections.map((section) => section.querySelector<HTMLElement>(".pin")!);
       const header = document.querySelector<HTMLElement>(".header")!;
       const stacked = matchMedia(STACKED);
+      const low = matchMedia(LOW);
       /**
        * The chapters are as high as the window with the address bar of a phone, the canvas is
        * as high as the window without it. Both stay the same when the bar comes and goes, so
@@ -90,7 +91,7 @@ export function Experience({ children }: { children: ReactNode }) {
        */
       const frame = (): Frame => {
         const height = pins[0].offsetHeight;
-        const size = { width: innerWidth, height, full: Math.max(height, element.clientHeight) };
+        const size = { width: innerWidth, height, full: Math.max(height, element.clientHeight), low: low.matches && !stacked.matches };
         if (!stacked.matches) return { ...size, free: [], below: 0 };
         const free = pins.map((pin, i) => {
           const texts = [...pin.querySelectorAll<HTMLElement>(i === PACK ? ".tray" : ".panel")];

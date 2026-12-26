@@ -63,7 +63,7 @@ export class Stage {
   private moment: Moment = { cursor: 0, within: [] };
   private pose: Pose = SHOTS[0].pose(0, { wide: 1, aspect: 1.6 });
   private wide = 1;
-  private window: Frame = { width: 1, height: 1, full: 1, free: [], below: 0 };
+  private window: Frame = { width: 1, height: 1, full: 1, free: [], below: 0, low: false };
   private ratio = 1;
   private frame = 0;
   private last = 0;
@@ -211,7 +211,7 @@ export class Stage {
 
   /** The window as chapter i sees it. */
   private view(i: number): View {
-    return { wide: this.wide, aspect: this.camera.aspect, free: this.window.free[i] };
+    return { wide: this.wide, aspect: this.camera.aspect, free: this.window.free[i], low: this.window.low };
   }
 
   point(x: number, y: number) {
@@ -375,7 +375,8 @@ export class Stage {
       const end = brand && this.moment.cursor > PACK;
       const free = this.window.free[brand ? (end ? OPEN : 0) : flavour + FIRST_FLAVOUR];
       const level = { width, edge: 0, room: 0 };
-      if (!free) wall.show(id, out, { ...level, y: height * (brand ? 0.17 : 0.21), split });
+      // Below the menu of a low window there has to be room for the ring.
+      if (!free) wall.show(id, out, { ...level, y: height * (end && this.window.low ? 0.09 : brand ? 0.17 : 0.21), split });
       else if (end) {
         // As wide as the window, with room for the ring above it. It comes when the camera is back from the lid.
         const size = (width * 0.92) / 5.2;

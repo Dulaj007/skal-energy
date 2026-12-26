@@ -159,7 +159,7 @@ describe("the site", { timeout: 600_000 }, () => {
     await close();
   });
 
-  for (const [name, width, height] of [["small phone", 320, 568], ["phone", 390, 664]])
+  for (const [name, width, height] of [["small phone", 320, 568], ["phone", 390, 664], ["phone held sideways", 667, 340]])
     it(`keeps everything apart on a ${name}`, async () => {
       const { page, problems, stage, close } = await visit(phone(width, height));
       await stage("on");

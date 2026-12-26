@@ -8,6 +8,9 @@ export const FOV = 28;
  */
 export const STACKED = "(max-aspect-ratio: 1/1), (max-width: 820px) and (min-height: 521px)";
 
+/** Windows as low as a phone held sideways. The text stands beside the picture and takes a larger part of it. */
+export const LOW = "(max-height: 520px) and (min-aspect-ratio: 1/1)";
+
 /** Space between header and text, as shares of the height of the window. 0 is the top. */
 export interface Free {
   top: number;
@@ -25,6 +28,8 @@ export interface Frame {
   free: Free[];
   /** Room for name and counter below every can of the six-pack. */
   below: number;
+  /** A phone held sideways. */
+  low: boolean;
 }
 
 /** The window as the camera sees it. */
@@ -34,6 +39,7 @@ export interface View {
   /** Width divided by height. */
   aspect: number;
   free?: Free;
+  low?: boolean;
 }
 
 /** Outline of a can at scale 1, seen from the front. */
