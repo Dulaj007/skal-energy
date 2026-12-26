@@ -22,6 +22,15 @@ export interface Cue {
   side: number;
   /** Pushes everything away from the can, for the close-up of its skin. */
   apart: number;
+  /** When the text stands below the picture, the fruits share the free space above it with the can. */
+  close?: {
+    /** Width of the space, for the distance from the can. */
+    spread: number;
+    /** Size of the can. */
+    size: number;
+    /** Height at which the text begins. */
+    floor: number;
+  };
 }
 
 interface Item {
@@ -205,16 +214,20 @@ export class FruitSet {
   update(cue: Cue) {
     this.group.visible = cue.enter > 0.001 && cue.leave < 0.999;
     if (!this.group.visible) return;
-    // On a phone everything moves together and up, because the text needs the lower third.
     const narrow = 1 - cue.wide;
-    const spread = mix(1, 0.5, narrow) * (1 + cue.apart);
+    const { close } = cue;
+    const spread = (close ? close.spread : mix(1, 0.5, narrow)) * (1 + cue.apart);
+    const rise = (close ? close.size * 0.84 : mix(1, 0.8, narrow)) * (1 + cue.apart);
+    const grown = close ? close.size * 0.8 : mix(0.62, 1, cue.wide);
+    const lift = close ? 0.06 : narrow * 0.12;
     for (const { object, home, turn, spin, from, to, delay, phase, size } of this.items) {
       const inn = 1 - (1 - clamp((cue.enter - delay * 0.6) / (1 - delay * 0.6 || 1))) ** 3;
       const out = clamp((cue.leave - delay * 0.4) / (1 - delay * 0.4 || 1)) ** 2;
       const bob = Math.sin(cue.time * 0.7 + phase) * 0.045;
+      const place = Math.max(cue.can.y + home.y * rise + lift, close ? close.floor + size * grown * 0.8 : -Infinity);
       object.position.set(
         cue.can.x + (home.x * spread + from.x * (1 - inn) + to.x * out) * cue.side,
-        cue.can.y + home.y * mix(1, 0.8, narrow) * (1 + cue.apart) + narrow * 0.12 + bob + from.y * (1 - inn) + to.y * out + (cue.t - 0.5) * home.z * 0.16,
+        place + bob + from.y * (1 - inn) + to.y * out + (cue.t - 0.5) * home.z * 0.16,
         home.z + from.z * (1 - inn) + to.z * out,
       );
       idle.set(
@@ -223,7 +236,7 @@ export class FruitSet {
         turn.z + spin.z * cue.time + Math.cos(cue.time * 0.43 + phase) * 0.06 - (1 - inn) * 0.9,
       );
       object.quaternion.setFromEuler(idle);
-      object.scale.setScalar(size * mix(0.62, 1, cue.wide));
+      object.scale.setScalar(size * grown);
     }
     for (const update of this.extra) update(cue);
   }
@@ -309,18 +322,18 @@ function ring(set: FruitSet, make: () => Group, count: number, size: number, rad
   slices.forEach((slice) => set.group.add(slice));
   const tilt = new Quaternion().setFromEuler(new Euler(0.4, 0, 0.1));
   const spin = new Quaternion();
-  set.also(({ enter, leave, t, time, can, wide, side, apart }) => {
+  set.also(({ enter, leave, t, time, can, wide, side, apart, close }) => {
     const open = 1 - (1 - enter) ** 3;
-    const r = radius * mix(0.8, 1, wide) * mix(2.6, 1, open) * mix(1, 3.4, leave * leave) * (1 + apart * 2.4);
+    const r = radius * (close ? close.size * 1.08 : mix(0.8, 1, wide)) * mix(2.6, 1, open) * mix(1, 3.4, leave * leave) * (1 + apart * 2.4);
     slices.forEach((slice, i) => {
       const a = (i / count) * TAU + time * 0.16 + t * 1.5 + (1 - open) * 2.5 + leave * 1.5;
       slice.position.set(Math.cos(a) * r, Math.sin(a * 3 + time) * 0.05, Math.sin(a) * r).applyQuaternion(tilt);
       slice.position.add(can);
-      slice.position.x += 0.2 * wide * side;
-      slice.position.y -= mix(0.3, 0.42, wide);
+      if (!close) slice.position.x += 0.2 * wide * side;
+      slice.position.y -= close ? close.size * 0.36 : mix(0.3, 0.42, wide);
       spin.setFromEuler(idle.set(0.5 + 0.35 * Math.sin(a * 2 + i), -a + time * 0.25, 0.4 * Math.cos(a + i * 2)));
       slice.quaternion.copy(tilt).multiply(spin);
-      slice.scale.setScalar(size * mix(0.75, 1, wide) * open);
+      slice.scale.setScalar(size * (close ? close.size * 0.94 : mix(0.75, 1, wide)) * open);
     });
   });
 }
@@ -340,7 +353,7 @@ function swarm(set: FruitSet, assets: Assets, material: Material, count: number,
   const at = v(0, 0, 0);
   const scale = v(1, 1, 1);
   set.group.add(mesh);
-  set.also(({ enter, leave, t, time, can, wide, side }) => {
+  set.also(({ enter, leave, t, time, can, wide, side, close }) => {
     berries.forEach((berry, i) => {
       const here = smooth(berry.late, berry.late + 0.55, enter);
       const gone = smooth(berry.late * 0.6, berry.late * 0.6 + 0.6, leave);
@@ -360,8 +373,9 @@ function swarm(set: FruitSet, assets: Assets, material: Material, count: number,
       if (z > 0) x = Math.sign(x) * Math.max(Math.abs(x), 0.72 + z * 0.1);
       at.set(can.x + x, y + (1 - here) * 5.5 - gone * 5.5, z);
       quaternion.setFromAxisAngle(berry.turn, berry.angle * 3 + time * berry.speed);
-      // In a narrow window the text has no side of its own: the berries end above it.
-      scale.setScalar(berry.size * mix(smooth(-0.75, -0.35, at.y), 1, wide) + 1e-4);
+      // When the text has no side of its own, the berries end above it.
+      const seen = close ? smooth(close.floor + 0.05, close.floor + 0.4, at.y) : mix(smooth(-0.75, -0.35, at.y), 1, wide);
+      scale.setScalar(berry.size * seen + 1e-4);
       mesh.setMatrixAt(i, placed.compose(at, quaternion, scale).multiply(matrix));
     });
     mesh.instanceMatrix.needsUpdate = true;
