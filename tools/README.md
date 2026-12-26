@@ -23,6 +23,13 @@ You also need [Blender 5](https://www.blender.org/download/) and two variable fo
 | `noise.py` | Shared helpers: noise, cells and normal maps |
 | `pack.mjs` | Turns all of it into WebP and one compressed GLB |
 
+`slices.mjs` packs the six cut faces into one small picture for the mouse pointer. `icons.mjs` makes the icons for browser tabs and home screens. Both only need Node:
+
+```bash
+node tools/slices.mjs
+node tools/icons.mjs
+```
+
 `photos.mjs` takes the pictures of the running site: the ones in the main README, the preview for shared links, and the photographs that visitors without 3D get to see. Run it again after you change how something looks:
 
 ```bash
