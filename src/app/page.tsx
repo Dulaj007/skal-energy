@@ -104,7 +104,7 @@ export default function Page() {
       </main>
 
       <footer className="footer">
-        <div className="questions">
+        <div id="questions" className="questions">
           <h2>Good questions</h2>
           <div>
             {QUESTIONS.map(([question, answer]) => (

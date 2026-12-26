@@ -143,6 +143,22 @@ describe("the site", { timeout: 600_000 }, () => {
     await close();
   });
 
+  it("has a menu where the header is too small for all places", async () => {
+    const { page, problems, stage, close } = await visit(phone(390, 664));
+    await stage("on");
+    await page.getByRole("button", { name: "Menu" }).tap();
+    const menu = page.getByRole("dialog", { name: "Menu" });
+    assert.equal(await menu.getByRole("link").count(), 9);
+    await page.keyboard.press("Escape");
+    assert.equal(await menu.isVisible(), false);
+    await page.getByRole("button", { name: "Menu" }).tap();
+    await menu.getByRole("link", { name: "Passion fruit" }).tap();
+    assert.equal(await menu.isVisible(), false);
+    await page.waitForFunction(() => Math.abs(document.querySelector("#passion-fruit").getBoundingClientRect().top) < 2);
+    assert.deepEqual(problems, []);
+    await close();
+  });
+
   for (const [name, width, height] of [["small phone", 320, 568], ["phone", 390, 664]])
     it(`keeps everything apart on a ${name}`, async () => {
       const { page, problems, stage, close } = await visit(phone(width, height));

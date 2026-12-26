@@ -44,6 +44,7 @@ export function Experience({ children }: { children: ReactNode }) {
       const sections = [...document.querySelectorAll<HTMLElement>("[data-chapter]")];
       const shown = sections.map(() => -1);
       let opened = false;
+      let end = Infinity;
 
       const stage = (made = new Stage({
         canvas: canvas.current,
@@ -69,6 +70,7 @@ export function Experience({ children }: { children: ReactNode }) {
           last?.style.setProperty("--t", (within[OPEN] ?? 0).toFixed(3));
           const all = (cursor + (within[OPEN] ?? 0)) / (SHOTS.length - 0.2);
           root.style.setProperty("--ring", Math.min(1, all).toFixed(3));
+          root.toggleAttribute("data-end", scrollY > end);
           const part = cursor % 1;
           sound.fizz(cursor > FIRST_FLAVOUR && cursor < INSIDE && part > 0.1 && part < 0.85 ? Math.sin(part * Math.PI) : 0);
           const open = cursor > OPEN - 0.4 && (within[OPEN] ?? 0) > 0.13;
@@ -110,7 +112,9 @@ export function Experience({ children }: { children: ReactNode }) {
           known = JSON.stringify(now);
           stage.resize(now);
         }
-        stage.measure(sections.map((section) => ({ top: section.getBoundingClientRect().top + scrollY, height: section.offsetHeight })));
+        const spans = sections.map((section) => ({ top: section.getBoundingClientRect().top + scrollY, height: section.offsetHeight }));
+        stage.measure(spans);
+        end = spans[OPEN].top + spans[OPEN].height - header.offsetHeight / 2;
         placeShelf();
       };
       const placeShelf = () => {
@@ -130,6 +134,7 @@ export function Experience({ children }: { children: ReactNode }) {
           section.removeAttribute("data-away");
           for (const name of ["--seen", "--t", "--free-top", "--free-bottom"]) section.style.removeProperty(name);
         }
+        root.removeAttribute("data-end");
         if (!alive) return;
         setStage(null);
         setState("off");
