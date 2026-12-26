@@ -62,7 +62,7 @@ export function PackBuilder() {
           const count = countOf(pack, id);
           return (
             <li key={id} className="shelf-place" style={{ "--rind": rind, "--on-rind": onRind } as CSSProperties} onPointerEnter={() => stage?.highlight(i)} onPointerLeave={() => stage?.highlight(-1)}>
-              <button type="button" className="shelf-can" onClick={() => add(id)} onFocus={() => stage?.highlight(i)} onBlur={() => stage?.highlight(-1)} aria-label={`Add ${english}`} />
+              <button type="button" className="shelf-can" onClick={() => add(id)} onFocus={(event) => event.currentTarget.matches(":focus-visible") && stage?.highlight(i)} onBlur={() => stage?.highlight(-1)} aria-label={`Add ${english}`} />
               <span className="shelf-name">{english}</span>
               <span className="stepper">
                 <button type="button" disabled={!count} onClick={() => setPack(removeCan(pack, id))} aria-label={`Take out one ${english}`}>

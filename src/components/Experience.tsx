@@ -39,7 +39,7 @@ export function Experience({ children }: { children: ReactNode }) {
     const begin = async () => {
       if (!canDraw()) return setState("off");
       const { Stage } = await import("@/stage/stage");
-      const { SHOTS, FIRST_FLAVOUR, INSIDE, OPEN } = await import("@/stage/shots");
+      const { SHOTS, FIRST_FLAVOUR, INSIDE, PACK, OPEN } = await import("@/stage/shots");
       if (!alive || !canvas.current) return;
       const sections = [...document.querySelectorAll<HTMLElement>("[data-chapter]")];
       const shown = sections.map(() => -1);
@@ -89,16 +89,19 @@ export function Experience({ children }: { children: ReactNode }) {
       const frame = (): Frame => {
         const height = pins[0].offsetHeight;
         const size = { width: innerWidth, height, full: Math.max(height, element.clientHeight) };
-        if (!stacked.matches) return { ...size, free: [] };
+        if (!stacked.matches) return { ...size, free: [], below: 0 };
         const free = pins.map((pin, i) => {
-          const texts = [...pin.querySelectorAll<HTMLElement>(".panel")];
-          const top = header.offsetHeight;
-          const bottom = Math.min(height, ...texts.map((text) => text.offsetTop - 12));
+          const texts = [...pin.querySelectorAll<HTMLElement>(i === PACK ? ".tray" : ".panel")];
+          const title = i === PACK ? pin.querySelector("h2") : null;
+          const top = title ? title.offsetTop + title.offsetHeight + 8 : header.offsetHeight;
+          const bottom = Math.min(...texts.map((text) => text.offsetTop)) - 12;
           sections[i].style.setProperty("--free-top", `${top}px`);
           sections[i].style.setProperty("--free-bottom", `${bottom}px`);
           return { top: top / height, bottom: bottom / height };
         });
-        return { ...size, free };
+        const place = pins[PACK].querySelector<HTMLElement>(".shelf-place")!;
+        const stepper = place.querySelector<HTMLElement>(".stepper")!;
+        return { ...size, free, below: stepper.offsetTop + stepper.offsetHeight - place.offsetHeight };
       };
       let known = "";
       const measure = () => {

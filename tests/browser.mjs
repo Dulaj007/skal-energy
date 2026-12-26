@@ -65,7 +65,7 @@ describe("the site", { timeout: 600_000 }, () => {
     await page.keyboard.press("Enter");
     assert.equal(await count(page), "1/6");
 
-    await page.locator('.header a[href="#pack"]').click();
+    await page.locator('.header nav a[href="#pack"]').click();
     await page.waitForFunction(() => Math.abs(document.querySelector("#pack").getBoundingClientRect().top) < 4);
     await page.getByRole("button", { name: "Add one Pineapple" }).click();
     await page.getByRole("button", { name: "Add Dragon fruit" }).click();
@@ -108,8 +108,32 @@ describe("the site", { timeout: 600_000 }, () => {
     await close();
   });
 
+  const phone = (width, height) => ({ viewport: { width, height }, hasTouch: true, isMobile: true, reducedMotion: "reduce" });
+
+  /** Pairs of things that cover each other although both should be readable. */
+  const collisions = (page, selectors) =>
+    page.evaluate((selectors) => {
+      const boxes = selectors.flatMap((selector) => [...document.querySelectorAll(selector)].map((element) => ({ selector, element, box: element.getBoundingClientRect() }))).filter(({ box }) => box.width > 1);
+      const found = [];
+      boxes.forEach((a, i) => {
+        if (a.box.left < -1 || a.box.right > innerWidth + 1) found.push(`${a.selector} sticks out`);
+        for (const b of boxes.slice(i + 1)) if (a.box.left < b.box.right - 1 && b.box.left < a.box.right - 1 && a.box.top < b.box.bottom - 1 && b.box.top < a.box.bottom - 1) found.push(`${a.selector} and ${b.selector}`);
+      });
+      return found;
+    }, selectors);
+
+  /** Goes to a chapter and waits until its text has arrived. */
+  const jump = async (page, id) => {
+    await page.evaluate((id) => scrollTo({ top: document.getElementById(id).getBoundingClientRect().top + scrollY, behavior: "instant" }), id);
+    // Without a graphics card a single picture can take seconds, and texts move with the pictures.
+    await page.waitForFunction((id) => {
+      const section = document.getElementById(id);
+      return Number(section.style.getPropertyValue("--seen")) > 0.99 && !section.getAnimations({ subtree: true }).length;
+    }, id);
+  };
+
   it("works on a phone and for people who want less motion", async () => {
-    const { page, problems, stage, close } = await visit({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true, reducedMotion: "reduce" });
+    const { page, problems, stage, close } = await visit(phone(390, 780));
     await stage("on");
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, "nothing sticks out to the side");
     await page.locator("#pack").scrollIntoViewIfNeeded();
@@ -118,6 +142,22 @@ describe("the site", { timeout: 600_000 }, () => {
     assert.deepEqual(problems, []);
     await close();
   });
+
+  for (const [name, width, height] of [["small phone", 320, 568], ["phone", 390, 664]])
+    it(`keeps everything apart on a ${name}`, async () => {
+      const { page, problems, stage, close } = await visit(phone(width, height));
+      await stage("on");
+      await jump(page, "pack");
+      const parts = [".pack h2", ".pack .shelf-can", ".pack .shelf-name", ".pack .stepper", ".pack .slots", ".pack .state", ".pack .tray .button"];
+      assert.deepEqual(await collisions(page, parts), []);
+      await page.getByRole("button", { name: "Surprise me" }).tap();
+      await page.getByRole("button", { name: "Save a picture" }).waitFor();
+      assert.deepEqual(await collisions(page, parts), [], "with a full pack");
+      await jump(page, "inside");
+      assert.deepEqual(await collisions(page, ["#inside h2", "#inside .panel p", "#inside .facts > div", ".header-logo"]), []);
+      assert.deepEqual(problems, []);
+      await close();
+    });
 
   it("shows photographs where 3D is not available", async () => {
     const plain = await chromium.launch({ channel: "chrome", args: ["--disable-3d-apis"] });

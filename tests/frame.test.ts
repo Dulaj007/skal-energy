@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { CAN, fit, STACKED, tallAt, type View } from "@/stage/frame";
+import { CAN, fit, shelf, STACKED, tallAt, type View } from "@/stage/frame";
 import { FIRST_FLAVOUR, INSIDE, OPEN, SHOTS, STACK_GAP, stackOpen, wordHeight } from "@/stage/shots";
 
 /** Width, height, and where the picture ends and the text begins, in pixels. */
@@ -63,6 +63,30 @@ describe("the picture above the text", () => {
       const { top, bottom } = edges(y, CAN.height * scale, cz);
       expect(top).toBeGreaterThanOrEqual(view.free!.top + wordHeight(view.aspect));
       expect(bottom).toBeLessThanOrEqual(view.free!.bottom);
+    }
+  });
+});
+
+describe("the six-pack on small screens", () => {
+  const below = 58;
+
+  it("has two lines on a phone and one in a wide window", () => {
+    const lines = (width: number, height: number) => new Set(shelf({ width, height, free: { top: 0.2, bottom: 0.8 }, below }).map(({ y }) => y)).size;
+    expect(lines(390, 664)).toBe(2);
+    expect(lines(800, 600)).toBe(1);
+  });
+
+  it("never lets cans, names and counters touch each other", () => {
+    for (const [width, height] of PHONES) {
+      const free = { top: 120 / height, bottom: (height - 110) / height };
+      const places = shelf({ width, height, free, below });
+      for (const [i, a] of places.entries()) {
+        expect(a.y - a.height / 2).toBeGreaterThanOrEqual(120);
+        expect(a.y + a.height / 2 + below).toBeLessThanOrEqual(height - 110);
+        expect(a.x - a.width / 2).toBeGreaterThan(0);
+        expect(a.x + a.width / 2).toBeLessThan(width);
+        for (const b of places.slice(i + 1)) expect(Math.abs(a.x - b.x) >= a.width - 0.01 || Math.abs(a.y - b.y) >= a.height + below).toBe(true);
+      }
     }
   });
 });
