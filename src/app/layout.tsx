@@ -12,7 +12,8 @@ const display = localFont({
 });
 const text = localFont({ src: "../fonts/FamiljenGrotesk.woff2", weight: "400 700", variable: "--text", fallback: ["Helvetica Neue", "Arial", "sans-serif"] });
 
-const site = process.env.SITE_URL ?? "http://localhost:3000";
+const vercel = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+const site = process.env.SITE_URL ?? (vercel ? `https://${vercel}` : "http://localhost:3000");
 const base = process.env.BASE_PATH ?? "";
 const title = "Skal. Energy with the peel on.";
 const author = { name: "Yasitha Dulaj", url: "https://ydulaj.com" };
