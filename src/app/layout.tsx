@@ -15,7 +15,7 @@ const text = localFont({ src: "../fonts/FamiljenGrotesk.woff2", weight: "400 700
 const site = process.env.SITE_URL ?? "http://localhost:3000";
 const base = process.env.BASE_PATH ?? "";
 const title = "Skal. Energy with the peel on.";
-const author = { name: "Dulaj", url: "https://github.com/Dulaj007" };
+const author = { name: "Yasitha Dulaj", url: "https://portfolio-2027-lime-phi.vercel.app" };
 const alt = "An orange Skal can between slices of blood orange";
 const description = "An energy drink in six fruit flavours, in cans that wear the skin of their fruit. A concept brand and a scroll film in 3D.";
 

@@ -118,10 +118,12 @@ export default function Page() {
         <div className="small">
           <Logo />
           <p>
-            A concept brand by <a href="https://github.com/Dulaj007">Dulaj</a>. The cans, fruits and sounds are made with code:{" "}
-            <a href="https://github.com/Dulaj007/skal-energy">see how on GitHub</a>.
+            A concept brand. The cans, fruits and sounds are made with code.
           </p>
           <p>High caffeine content (32 mg/100 ml). Not recommended for children or pregnant or breast-feeding women.</p>
+          <p className="by">
+            Developed by <a href="https://portfolio-2027-lime-phi.vercel.app">Yasitha Dulaj</a>
+          </p>
         </div>
       </footer>
     </Experience>
