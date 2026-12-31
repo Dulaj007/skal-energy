@@ -10,7 +10,7 @@ A landing page for an energy drink in six fruit flavours, told as one long scrol
   <a href="tools/README.md">How the fruit is made</a>
 </p>
 
-![An orange Skal can hangs in front of a deep red wall, with slices of blood orange around it](docs/hero.webp)
+![A film of the page: one can after the other peels into the next flavour, six cans stand in a row, and the ring flies off](docs/film.webp)
 
 *Skal* is Swedish for peel. Every can wears the embossed skin of its fruit. Scroll, and the skin comes off in one long spiral with the next flavour waiting below it, while the wall behind takes the colour of the fruit's flesh. Under the last peel there is no can left, only fruit. At the very end the ring flies off and lands above the A: *skål*, cheers.
 
@@ -54,7 +54,7 @@ npm run dev            # http://localhost:3000
 | `npm test` | Unit tests for the pack, the timeline, the peel and the colours |
 | `npm run test:browser` | Uses the built site in your Chrome: keyboard, mouse, sharing, phones upright and sideways, no 3D, no JavaScript |
 
-Two settings, both optional: `BASE_PATH=/skal-energy` when the site lives in a sub-folder, and `SITE_URL=https://example.com` for link previews. The site is only files, so any web host will do.
+Two settings, both optional: `BASE_PATH=/skal-energy` when the site lives in a sub-folder, and `SITE_URL=https://example.com` for link previews. Vercel knows both by itself. The site is only files, so any web host will do.
 
 ## How it is built
 
