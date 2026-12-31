@@ -122,7 +122,7 @@ export default function Page() {
           </p>
           <p>High caffeine content (32 mg/100 ml). Not recommended for children or pregnant or breast-feeding women.</p>
           <p className="by">
-            Developed by <a href="https://portfolio-2027-lime-phi.vercel.app">Yasitha Dulaj</a>
+            Developed by <a href="https://ydulaj.com">Yasitha Dulaj</a>
           </p>
         </div>
       </footer>
